@@ -41,6 +41,19 @@
     margin-top:8px;
   }
 
+  .sync-badge{
+    display:none;
+    margin:12px auto 0;
+    padding:6px 14px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:600;
+    color:#00e676;
+    background:rgba(0,230,118,0.12);
+    border:1px solid rgba(0,230,118,0.3);
+    width:fit-content;
+  }
+
   .wrap{
     max-width:1200px;
     margin:0 auto;
@@ -97,8 +110,18 @@
     font-weight:700;
     color:white;
     font-size:16px;
+    flex-shrink:0;
   }
-  .head-txt{font-size:14px; font-weight:600;}
+  .head-txt{font-size:14px; font-weight:600; display:flex; align-items:center; gap:6px;}
+  .app-tag{
+    background:#5865F2;
+    color:#fff;
+    font-size:10px;
+    font-weight:700;
+    padding:2px 5px;
+    border-radius:4px;
+    letter-spacing:0.4px;
+  }
   .head-sub{font-size:12px; color:var(--muted);}
 
   .embed{
@@ -113,7 +136,7 @@
   }
   .embed .title{font-weight:700; font-size:14px;}
   .embed .desc{color:var(--muted); font-size:13px; margin-top:4px; white-space:pre-wrap;}
-  .embed img.main-img{width:100%; max-height:220px; border-radius:6px; margin-top:6px;}
+  .embed img.main-img{width:100%; max-height:220px; object-fit:cover; border-radius:6px; margin-top:6px;}
   .embed .footer{
     display:flex;
     align-items:center;
@@ -145,6 +168,7 @@
     font-size:13px;
     outline:none;
     transition:all 0.2s ease;
+    margin-bottom:8px;
   }
   input:focus, textarea:focus{
     border-color:var(--accent-start);
@@ -171,6 +195,9 @@
   .btn-ghost{
     background:rgba(255,255,255,0.05);
     color:var(--muted);
+    border-radius:8px;
+    border:none;
+    cursor:pointer;
   }
   .btn-send{
     background:linear-gradient(90deg,var(--accent-start),var(--accent-end));
@@ -190,8 +217,8 @@
     margin-top:12px;
     border:1px solid rgba(255,255,255,0.05);
   }
-  
-    footer{
+
+  footer{
     text-align:center;
     padding:12px;
     font-size:13px;
@@ -205,8 +232,7 @@
     -webkit-text-fill-color:transparent;
     font-weight:600;
   }
-  
-    /* GitHub Star Button */
+
   .github-star-btn {
     display: inline-block;
     margin-bottom: 8px;
@@ -220,13 +246,11 @@
     transition: all 0.2s ease;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   }
-
   .github-star-btn:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
   }
 
-  
   @media (max-width:980px){
     .wrap{flex-direction:column;}
   }
@@ -236,6 +260,7 @@
 <header>
   <h1>Webhook Message Sender</h1>
   <p>Send custom messages and rich embeds to your Discord webhooks. Build, preview, and send multi-embed messages with a beautiful, modern interface.</p>
+  <div class="sync-badge" id="syncBadge">✅ Connected & Synced with Discord Webhook</div>
 </header>
 
 <div class="wrap">
@@ -245,8 +270,8 @@
       <div class="webhook-head">
         <div class="avatar" id="previewAvatar">W</div>
         <div>
-          <div class="head-txt" id="previewName">Webhook Bot</div>
-          <div class="head-sub" id="previewTime">Your message will appear here...</div>
+          <div class="head-txt"><span id="previewName">Webhook Bot</span> <span class="app-tag">APP</span></div>
+          <div class="head-sub" id="previewTime">Today at Now</div>
         </div>
       </div>
       <div id="embedsPreview"></div>
@@ -256,16 +281,16 @@
   <div class="form-card" style="flex:0 1 400px">
     <label>Webhook URL</label>
     <input id="webhookUrl" type="url" placeholder="https://discord.com/api/webhooks/...">
-    <label style="margin-top:12px">Username</label>
+    <label style="margin-top:8px">Username</label>
     <input id="username" type="text" placeholder="Bot Username">
-    <label style="margin-top:12px">Avatar URL</label>
+    <label style="margin-top:8px">Avatar URL</label>
     <input id="avatarUrl" type="url" placeholder="https://...">
-    <label style="margin-top:12px">Message</label>
+    <label style="margin-top:8px">Message</label>
     <textarea id="content" placeholder="Type a plain content message..."></textarea>
     <div id="embedsList"></div>
     <div class="controls">
       <button class="btn btn-add" id="addEmbedBtn">+ Add Embed</button>
-      <button class="btn btn-ghost" id="resetBtn">Reset</button>
+      <button class="btn btn-ghost" id="resetBtn" style="padding:10px 14px">Reset</button>
       <div style="flex:1"></div>
       <button class="btn btn-send" id="sendBtn">Send Message</button>
     </div>
@@ -273,15 +298,13 @@
   </div>
 </div>
 
- <footer>
-    <a href="https://github.com/vinaaaaayak7/Webhook-Message-Sender" target="_blank" class="github-star-btn">
-      ⭐ Give a Star on GitHub
-    </a>
-    <br>
-    Made with ❤️ by <span>Vinayak</span>
-  </footer>
-</body>
-</html>
+<footer>
+  <a href="https://github.com/vinaaaaayak7/Webhook-Message-Sender" target="_blank" class="github-star-btn">
+    ⭐ Give a Star on GitHub
+  </a>
+  <br>
+  Made with ❤️ by <span>Vinayak</span>
+</footer>
 
 <script>
 const defaultEmbed = () => ({title:"",description:"",color:"#5865F2",image:"",footerText:"",footerIcon:""});
@@ -295,13 +318,16 @@ function renderEmbedEditors(){
     const el=document.createElement('div');
     el.className='embed-item';
     el.innerHTML=`
-      <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div style="font-weight:700">Embed #${idx+1}</div>
         <button data-idx="${idx}" class="btn-ghost small removeBtn" style="padding:4px 8px">Remove</button>
       </div>
       <input data-field="title" data-idx="${idx}" type="text" placeholder="Title" value="${escapeHtml(em.title)}"/>
       <textarea data-field="description" data-idx="${idx}" placeholder="Description">${escapeHtml(em.description)}</textarea>
-      <input data-field="color" data-idx="${idx}" type="color" value="${em.color}" style="width:56px;height:40px;padding:4px;border-radius:8px"/>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <input data-field="color" data-idx="${idx}" type="color" value="${em.color}" style="width:48px;height:36px;padding:2px;border-radius:8px;border:none;background:transparent;cursor:pointer"/>
+        <span style="font-size:12px;color:var(--muted)">Embed Accent Color</span>
+      </div>
       <input data-field="image" data-idx="${idx}" type="url" placeholder="Embed Image URL" value="${escapeHtml(em.image)}"/>
       <input data-field="footerText" data-idx="${idx}" type="text" placeholder="Footer Text" value="${escapeHtml(em.footerText)}"/>
       <input data-field="footerIcon" data-idx="${idx}" type="url" placeholder="Footer Icon URL" value="${escapeHtml(em.footerIcon)}"/>
@@ -327,7 +353,6 @@ function renderEmbedEditors(){
 function updatePreview(){
   const name=$('username').value||'Webhook Bot';
   $('previewName').textContent=name;
-  $('previewTime').textContent='Your message will appear here...';
   const av=$('avatarUrl').value;
   if(av){
     $('previewAvatar').style.background=`url(${av}) center/cover`;
@@ -340,11 +365,14 @@ function updatePreview(){
   if($('content').value){
     const p=document.createElement('div');
     p.style.marginBottom='12px';
-    p.style.color='var(--muted)';
+    p.style.color='#dcddde';
+    p.style.fontSize='14px';
+    p.style.whiteSpace='pre-wrap';
     p.textContent=$('content').value;
     ctn.appendChild(p);
   }
   embeds.forEach(em=>{
+    if(!em.title && !em.description && !em.image && !em.footerText && !em.footerIcon) return;
     const e=document.createElement('div');e.className='embed';
     e.style.borderLeftColor=em.color;
     let footerHtml='';
@@ -365,18 +393,70 @@ function updatePreview(){
 }
 
 $('addEmbedBtn').onclick=()=>{embeds.push(defaultEmbed());renderEmbedEditors();updatePreview();};
-$('resetBtn').onclick=()=>{$('webhookUrl').value='';$('username').value='';$('avatarUrl').value='';$('content').value='';embeds=[defaultEmbed()];renderEmbedEditors();updatePreview();};
-['content','username','avatarUrl'].forEach(id=>$((id)).addEventListener('input',updatePreview));
+$('resetBtn').onclick=()=>{
+  $('webhookUrl').value='';
+  $('username').value='';
+  $('avatarUrl').value='';
+  $('content').value='';
+  $('syncBadge').style.display='none';
+  embeds=[defaultEmbed()];
+  renderEmbedEditors();
+  updatePreview();
+  setStatus('',false);
+};
+['content','username','avatarUrl'].forEach(id=>$(id).addEventListener('input',updatePreview));
 renderEmbedEditors();updatePreview();
 
+// ============================================================
+// AUTO-SYNC WEBHOOK FROM BOT LINK (?webhook=...)
+// ============================================================
+async function syncWebhookFromUrl(rawUrl) {
+  if (!rawUrl || !rawUrl.includes('discord.com/api/webhooks/')) return;
+  $('webhookUrl').value = rawUrl.trim();
+  $('syncBadge').style.display = 'inline-block';
+
+  try {
+    const infoRes = await fetch(rawUrl.trim());
+    if (infoRes.ok) {
+      const data = await infoRes.json();
+      if (data.name && !$('username').value) {
+        $('username').value = data.name;
+      }
+      if (data.avatar && data.id && !$('avatarUrl').value) {
+        $('avatarUrl').value = `https://cdn.discordapp.com/avatars/${data.id}/${data.avatar}.png`;
+      }
+      updatePreview();
+      setStatus(`Synced with webhook "${data.name}" ✅`, false);
+    }
+  } catch (err) {
+    console.warn('Webhook metadata preview skipped:', err);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const incomingWebhook = params.get('webhook');
+  if (incomingWebhook) {
+    syncWebhookFromUrl(incomingWebhook);
+    // Clean URL bar so the secret webhook token isn't exposed in address bar
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+});
+
+$('webhookUrl').addEventListener('change', (e) => {
+  syncWebhookFromUrl(e.target.value);
+});
+
+// ============================================================
+// SEND PAYLOAD TO DISCORD
+// ============================================================
 $('sendBtn').onclick=async()=>{
   const url=$('webhookUrl').value.trim();
   if(!url)return setStatus('Please enter a webhook URL',true);
-  const payload={
-    username:$('username').value||undefined,
-    avatar_url:$('avatarUrl').value||undefined,
-    content:$('content').value||undefined,
-    embeds:embeds.map(e=>{
+
+  const validEmbeds = embeds
+    .filter(e => e.title || e.description || e.image || e.footerText || e.footerIcon)
+    .map(e => {
       const o={};
       if(e.title)o.title=e.title;
       if(e.description)o.description=e.description;
@@ -384,20 +464,32 @@ $('sendBtn').onclick=async()=>{
       if(e.image)o.image={url:e.image};
       if(e.footerText || e.footerIcon)o.footer={text:e.footerText||undefined,icon_url:e.footerIcon||undefined};
       return o;
-    })
+    });
+
+  const plainContent = $('content').value.trim();
+  if(!plainContent && validEmbeds.length === 0){
+    return setStatus('Please type a message or add embed content before sending.', true);
+  }
+
+  const payload={
+    username:$('username').value||undefined,
+    avatar_url:$('avatarUrl').value||undefined,
+    content:plainContent||undefined,
+    embeds:validEmbeds.length ? validEmbeds : undefined
   };
+
   try{
     setStatus('Sending...',false);
     const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     if(res.ok)setStatus('Message sent successfully ✅',false);
-    else setStatus('Failed: '+res.status,true);
+    else setStatus('Failed: HTTP '+res.status,true);
   }catch(err){setStatus('Error: '+err.message,true);}
 };
 
 function setStatus(msg,err){
   const s=$('status');
   s.textContent=msg;
-  s.style.color=err?'#ffb3b3':'var(--muted)';
+  s.style.color=err?'#ffb3b3':'#00e676';
 }
 </script>
 </body>
