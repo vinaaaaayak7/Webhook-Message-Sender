@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Webhook Message Sender — Embed Builder</title>
+<title>Webhook Message Sender — Nirvex Embed Studio</title>
 <style>
   :root{
     --bg:#0a0f1c;
@@ -25,7 +25,7 @@
 
   header{
     text-align:center;
-    padding:28px 16px;
+    padding:26px 16px 14px;
   }
   header h1{
     font-size:32px;
@@ -43,7 +43,7 @@
 
   .sync-badge{
     display:none;
-    margin:12px auto 0;
+    margin:10px auto 0;
     padding:6px 14px;
     border-radius:999px;
     font-size:12px;
@@ -52,6 +52,62 @@
     background:rgba(0,230,118,0.12);
     border:1px solid rgba(0,230,118,0.3);
     width:fit-content;
+  }
+
+  /* Template Bar */
+  .templates-bar{
+    max-width:1200px;
+    margin:8px auto 0;
+    padding:0 20px;
+  }
+  .templates-box{
+    background:var(--card);
+    border:1px solid rgba(255,255,255,0.07);
+    border-radius:14px;
+    padding:14px 16px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:10px;
+  }
+  .templates-label{
+    font-size:12px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:var(--muted);
+    margin-right:4px;
+  }
+  .tpl-btn{
+    padding:8px 13px;
+    border-radius:9px;
+    border:1px solid rgba(255,255,255,0.1);
+    background:rgba(255,255,255,0.05);
+    color:#e8eef7;
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    transition:all 0.2s ease;
+  }
+  .tpl-btn:hover{
+    border-color:var(--accent-start);
+    background:rgba(90,141,238,0.16);
+    transform:translateY(-1px);
+  }
+  .tpl-btn.active{
+    background:linear-gradient(90deg,var(--accent-start),var(--accent-end));
+    border-color:transparent;
+    color:#fff;
+  }
+  .tpl-save{
+    margin-left:auto;
+    background:rgba(0,230,118,0.12);
+    border-color:rgba(0,230,118,0.3);
+    color:#00e676;
+  }
+  .tpl-save:hover{
+    background:rgba(0,230,118,0.22);
+    border-color:#00e676;
   }
 
   .wrap{
@@ -71,11 +127,6 @@
     backdrop-filter:blur(10px);
     box-shadow:0 4px 30px rgba(0,0,0,0.4);
     padding:20px;
-    transition:transform 0.2s ease, box-shadow 0.2s ease;
-  }
-  .preview-card:hover, .form-card:hover{
-    transform:translateY(-3px);
-    box-shadow:0 8px 40px rgba(0,0,0,0.5);
   }
 
   .preview-title{
@@ -89,7 +140,7 @@
     background:#2b2f33;
     border-radius:10px;
     padding:16px;
-    min-height:320px;
+    min-height:360px;
     border:1px solid rgba(255,255,255,0.04);
     overflow-y:auto;
   }
@@ -134,8 +185,8 @@
     margin-bottom:12px;
     border-left:6px solid var(--accent-start);
   }
-  .embed .title{font-weight:700; font-size:14px;}
-  .embed .desc{color:var(--muted); font-size:13px; margin-top:4px; white-space:pre-wrap;}
+  .embed .title{font-weight:700; font-size:15px; color:#fff;}
+  .embed .desc{color:#dcddde; font-size:13px; margin-top:4px; white-space:pre-wrap; line-height:1.5;}
   .embed img.main-img{width:100%; max-height:220px; object-fit:cover; border-radius:6px; margin-top:6px;}
   .embed .footer{
     display:flex;
@@ -174,7 +225,7 @@
     border-color:var(--accent-start);
     box-shadow:0 0 6px var(--accent-start);
   }
-  textarea{min-height:78px; resize:vertical;}
+  textarea{min-height:92px; resize:vertical;}
 
   .btn{
     padding:10px 16px;
@@ -220,7 +271,7 @@
 
   footer{
     text-align:center;
-    padding:12px;
+    padding:14px;
     font-size:13px;
     color:var(--muted);
     background:rgba(255,255,255,0.02);
@@ -253,15 +304,30 @@
 
   @media (max-width:980px){
     .wrap{flex-direction:column;}
+    .tpl-save{margin-left:0;}
   }
 </style>
 </head>
 <body>
 <header>
   <h1>Webhook Message Sender</h1>
-  <p>Send custom messages and rich embeds to your Discord webhooks. Build, preview, and send multi-embed messages with a beautiful, modern interface.</p>
+  <p>Select a ready-made Discord template or build your custom multi-embed message with live preview.</p>
   <div class="sync-badge" id="syncBadge">✅ Connected & Synced with Discord Webhook</div>
 </header>
+
+<!-- QUICK TEMPLATES BAR -->
+<div class="templates-bar">
+  <div class="templates-box" id="templatesBox">
+    <span class="templates-label">✨ Templates:</span>
+    <button class="tpl-btn" data-tpl="rules">📜 Server Rules</button>
+    <button class="tpl-btn" data-tpl="announcement">📢 Announcement</button>
+    <button class="tpl-btn" data-tpl="giveaway">🎉 Giveaway</button>
+    <button class="tpl-btn" data-tpl="update">🚀 Update / Changelog</button>
+    <button class="tpl-btn" data-tpl="welcome">👋 Welcome Guide</button>
+    <span id="customTemplatesContainer" style="display:contents"></span>
+    <button class="tpl-btn tpl-save" id="saveCustomTplBtn">💾 Save Current as Template</button>
+  </div>
+</div>
 
 <div class="wrap">
   <div class="preview-card" style="flex:1 1 500px">
@@ -278,15 +344,15 @@
     </div>
   </div>
 
-  <div class="form-card" style="flex:0 1 400px">
+  <div class="form-card" style="flex:0 1 420px">
     <label>Webhook URL</label>
     <input id="webhookUrl" type="url" placeholder="https://discord.com/api/webhooks/...">
     <label style="margin-top:8px">Username</label>
     <input id="username" type="text" placeholder="Bot Username">
     <label style="margin-top:8px">Avatar URL</label>
     <input id="avatarUrl" type="url" placeholder="https://...">
-    <label style="margin-top:8px">Message</label>
-    <textarea id="content" placeholder="Type a plain content message..."></textarea>
+    <label style="margin-top:8px">Message Content (Optional)</label>
+    <textarea id="content" placeholder="Type a plain content message (e.g. @everyone)..."></textarea>
     <div id="embedsList"></div>
     <div class="controls">
       <button class="btn btn-add" id="addEmbedBtn">+ Add Embed</button>
@@ -312,6 +378,185 @@ let embeds=[defaultEmbed()];
 const $=id=>document.getElementById(id);
 function escapeHtml(s=''){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
 
+// ============================================================
+// BUILT-IN STUDIO TEMPLATES
+// ============================================================
+const BUILTIN_TEMPLATES = {
+  rules: {
+    label: "📜 Server Rules",
+    content: "",
+    embeds: [
+      {
+        title: "📜 Official Server Rules & Guidelines",
+        description:
+          "Welcome to our community! To keep this server safe, friendly, and enjoyable for everyone, please follow these rules:\n\n" +
+          "**01 • Be Respectful**\nTreat all members and staff with respect. Hate speech, harassment, or toxicity will not be tolerated.\n\n" +
+          "**02 • No Spam or Self-Promotion**\nAvoid flooding chats, mass mentions, or posting unsolicited invite links.\n\n" +
+          "**03 • Keep Channels On-Topic**\nUse the appropriate channels for media, commands, and discussions.\n\n" +
+          "**04 • Follow Discord Terms of Service**\nStrictly adhere to Discord's official Community Guidelines and ToS.",
+        color: "#FF3B7F",
+        image: "",
+        footerText: "Nirvex Studio • Breaking rules may result in a mute or ban",
+        footerIcon: ""
+      }
+    ]
+  },
+  announcement: {
+    label: "📢 Announcement",
+    content: "@everyone",
+    embeds: [
+      {
+        title: "📢 Important Community Announcement",
+        description:
+          "Hey everyone! We have an exciting update to share with the community:\n\n" +
+          "✨ **What's New:**\n" +
+          "• New creator utilities & automation features are now live\n" +
+          "• Improved server channels and faster support response\n\n" +
+          "📌 **Next Steps:**\n" +
+          "Check out the updated channels and drop your feedback below!",
+        color: "#5865F2",
+        image: "",
+        footerText: "Nirvex Studio • Official Update",
+        footerIcon: ""
+      }
+    ]
+  },
+  giveaway: {
+    label: "🎉 Giveaway",
+    content: "🎉 **NEW GIVEAWAY ALERT!**",
+    embeds: [
+      {
+        title: "🎁 Exclusive Community Giveaway",
+        description:
+          "We're giving back to our awesome members! Enter now for a chance to win:\n\n" +
+          "🏆 **Prize:** `Discord Nitro / Creator Pack`\n" +
+          "👥 **Winners:** `1 Winner`\n" +
+          "⏰ **Ends:** `In 48 Hours`\n\n" +
+          "**How to Enter:**\n" +
+          "> 1. React with 🎉 below\n" +
+          "> 2. Stay active in the server until the timer ends!",
+        color: "#00E676",
+        image: "",
+        footerText: "Nirvex Studio • Good luck to all participants!",
+        footerIcon: ""
+      }
+    ]
+  },
+  update: {
+    label: "🚀 Update / Changelog",
+    content: "",
+    embeds: [
+      {
+        title: "🚀 Version 2.0 — Release Notes",
+        description:
+          "Here is everything that changed in our latest deployment:\n\n" +
+          "✅ **Added**\n" +
+          "• Direct Webhook Studio sync & ready-made templates\n" +
+          "• Global slash commands across DMs and servers\n\n" +
+          "⚡ **Improved**\n" +
+          "• Faster HD media extraction & zero duplicate protection\n\n" +
+          "🛠️ **Fixed**\n" +
+          "• Resolved rate-limit edge cases during bulk actions",
+        color: "#A45CF7",
+        image: "",
+        footerText: "Nirvex Studio • Changelog",
+        footerIcon: ""
+      }
+    ]
+  },
+  welcome: {
+    label: "👋 Welcome Guide",
+    content: "",
+    embeds: [
+      {
+        title: "👋 Welcome to the Server!",
+        description:
+          "We're thrilled to have you here. Get started in 3 quick steps:\n\n" +
+          "📜 **Read the Rules** — Check `#rules` before chatting\n" +
+          "🎭 **Pick Your Roles** — Customize your notifications\n" +
+          "💬 **Say Hello** — Introduce yourself in `#general`!",
+        color: "#FFAB00",
+        image: "",
+        footerText: "Nirvex Studio • Community Hub",
+        footerIcon: ""
+      }
+    ]
+  }
+};
+
+function applyTemplate(tplKey, customObj = null) {
+  const tpl = customObj || BUILTIN_TEMPLATES[tplKey];
+  if (!tpl) return;
+
+  $('content').value = tpl.content || "";
+  embeds = tpl.embeds && tpl.embeds.length
+    ? tpl.embeds.map(e => ({ ...defaultEmbed(), ...e }))
+    : [defaultEmbed()];
+
+  document.querySelectorAll('.tpl-btn').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.querySelector(`.tpl-btn[data-tpl="${tplKey}"]`);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  renderEmbedEditors();
+  updatePreview();
+  setStatus(`Loaded template: "${tpl.label || tplKey}" ✨`, false);
+}
+
+// Custom Saved Templates (LocalStorage)
+function getSavedCustomTemplates() {
+  try {
+    return JSON.parse(localStorage.getItem('nirvex_custom_templates') || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function renderCustomTemplateButtons() {
+  const container = $('customTemplatesContainer');
+  container.innerHTML = '';
+  const saved = getSavedCustomTemplates();
+  Object.keys(saved).forEach(key => {
+    const btn = document.createElement('button');
+    btn.className = 'tpl-btn';
+    btn.dataset.tpl = key;
+    btn.textContent = `⭐ ${saved[key].label}`;
+    btn.title = "Click to load • Right-click to delete";
+    btn.onclick = () => applyTemplate(key, saved[key]);
+    btn.oncontextmenu = (e) => {
+      e.preventDefault();
+      if (confirm(`Delete saved template "${saved[key].label}"?`)) {
+        delete saved[key];
+        localStorage.setItem('nirvex_custom_templates', JSON.stringify(saved));
+        renderCustomTemplateButtons();
+      }
+    };
+    container.appendChild(btn);
+  });
+}
+
+$('saveCustomTplBtn').onclick = () => {
+  const name = prompt("Enter a name for this template (e.g. Event Alert):");
+  if (!name || !name.trim()) return;
+  const cleanName = name.trim().slice(0, 28);
+  const key = 'custom_' + Date.now();
+  const saved = getSavedCustomTemplates();
+  saved[key] = {
+    label: cleanName,
+    content: $('content').value,
+    embeds: JSON.parse(JSON.stringify(embeds))
+  };
+  localStorage.setItem('nirvex_custom_templates', JSON.stringify(saved));
+  renderCustomTemplateButtons();
+  setStatus(`Saved custom template "${cleanName}" 💾`, false);
+};
+
+document.querySelectorAll('.tpl-btn[data-tpl]').forEach(btn => {
+  btn.addEventListener('click', () => applyTemplate(btn.dataset.tpl));
+});
+
+// ============================================================
+// EMBED EDITOR & PREVIEW
+// ============================================================
 function renderEmbedEditors(){
   const list=$('embedsList');list.innerHTML='';
   embeds.forEach((em,idx)=>{
@@ -399,16 +644,19 @@ $('resetBtn').onclick=()=>{
   $('avatarUrl').value='';
   $('content').value='';
   $('syncBadge').style.display='none';
+  document.querySelectorAll('.tpl-btn').forEach(b => b.classList.remove('active'));
   embeds=[defaultEmbed()];
   renderEmbedEditors();
   updatePreview();
   setStatus('',false);
 };
 ['content','username','avatarUrl'].forEach(id=>$(id).addEventListener('input',updatePreview));
-renderEmbedEditors();updatePreview();
+renderCustomTemplateButtons();
+renderEmbedEditors();
+updatePreview();
 
 // ============================================================
-// AUTO-SYNC WEBHOOK FROM BOT LINK (?webhook=...)
+// AUTO-SYNC WEBHOOK & TEMPLATE FROM BOT LINK (?webhook=...&template=...)
 // ============================================================
 async function syncWebhookFromUrl(rawUrl) {
   if (!rawUrl || !rawUrl.includes('discord.com/api/webhooks/')) return;
@@ -426,7 +674,6 @@ async function syncWebhookFromUrl(rawUrl) {
         $('avatarUrl').value = `https://cdn.discordapp.com/avatars/${data.id}/${data.avatar}.png`;
       }
       updatePreview();
-      setStatus(`Synced with webhook "${data.name}" ✅`, false);
     }
   } catch (err) {
     console.warn('Webhook metadata preview skipped:', err);
@@ -436,9 +683,15 @@ async function syncWebhookFromUrl(rawUrl) {
 window.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
   const incomingWebhook = params.get('webhook');
+  const incomingTemplate = params.get('template');
+
+  if (incomingTemplate && BUILTIN_TEMPLATES[incomingTemplate]) {
+    applyTemplate(incomingTemplate);
+  }
   if (incomingWebhook) {
     syncWebhookFromUrl(incomingWebhook);
-    // Clean URL bar so the secret webhook token isn't exposed in address bar
+  }
+  if (incomingWebhook || incomingTemplate) {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 });
