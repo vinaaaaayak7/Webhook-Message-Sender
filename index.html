@@ -504,11 +504,11 @@
 
 <script>
 // ============================================================
-// CONFIGURATION
+// CONFIGURATION & AUTO-HTTPS TUNNEL RESOLVER
 // ============================================================
 const DISCORD_CLIENT_ID = "1392734895515631616";
 const REDIRECT_URI = window.location.origin + window.location.pathname;
-const BOT_API_BASE = "http://rice.spinex.cloud:19206";
+let BOT_API_BASE = localStorage.getItem('nirvex_bot_api_base') || "http://rice.spinex.cloud:19206";
 
 const defaultEmbed = () => ({title:"",description:"",color:"#5865F2",image:"",footerText:"",footerIcon:""});
 let embeds=[defaultEmbed()];
@@ -614,11 +614,12 @@ async function initDiscordSession() {
         throw new Error("API status " + botCheckRes.status);
       }
     } catch (apiErr) {
-      // Allow selecting any admin server when HTTPS->HTTP browser security blocks direct API check
       manageableGuilds = adminGuilds.map(g => ({ id: g.id, name: g.name, bot_present: true }));
       $('discordServerCount').textContent = `${adminGuilds.length} Admin Server(s)`;
-      if (window.location.protocol === 'https:') {
-        setStatus("Note: Browser blocks HTTP Bot API on HTTPS pages (enable Insecure Content for this site in browser settings to load channels).", true);
+      if (BOT_API_BASE.startsWith('https://')) {
+        setStatus("Bot HTTPS tunnel expired or offline — run /webhook in Discord to sync the latest live link.", true);
+      } else {
+        setStatus("Run /webhook in Discord once to auto-connect the free HTTPS Bot API tunnel.", true);
       }
     }
 
@@ -671,7 +672,7 @@ $('guildSelect').addEventListener('change', async (e) => {
     channelSelect.disabled = false;
   } catch (err) {
     channelSelect.innerHTML = '<option value="">Error loading channels</option>';
-    setStatus("Failed to load channels: browser blocked HTTP request on HTTPS page (allow Insecure Content in site settings).", true);
+    setStatus("Could not load channels — run /webhook in Discord to refresh the live HTTPS tunnel URL.", true);
   }
 });
 
@@ -977,7 +978,7 @@ renderEmbedEditors();
 updatePreview();
 
 // ============================================================
-// AUTO-SYNC WEBHOOK & TEMPLATE FROM BOT LINK (?webhook=...&template=...)
+// AUTO-SYNC WEBHOOK, TEMPLATE & HTTPS API FROM BOT LINK
 // ============================================================
 async function syncWebhookFromUrl(rawUrl) {
   if (!rawUrl || !rawUrl.includes('discord.com/api/webhooks/')) return;
@@ -1005,6 +1006,15 @@ window.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
   const incomingWebhook = params.get('webhook');
   const incomingTemplate = params.get('template');
+  const incomingApi = params.get('api');
+
+  if (incomingApi) {
+    const cleanApi = incomingApi.trim().replace(/\/+$/, '');
+    if (cleanApi.startsWith('http://') || cleanApi.startsWith('https://')) {
+      BOT_API_BASE = cleanApi;
+      localStorage.setItem('nirvex_bot_api_base', cleanApi);
+    }
+  }
 
   if (incomingTemplate && BUILTIN_TEMPLATES[incomingTemplate]) {
     applyTemplate(incomingTemplate);
@@ -1012,7 +1022,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (incomingWebhook) {
     syncWebhookFromUrl(incomingWebhook);
   }
-  if (incomingWebhook || incomingTemplate) {
+  if (incomingWebhook || incomingTemplate || incomingApi) {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 
