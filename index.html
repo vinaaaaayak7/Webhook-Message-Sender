@@ -120,35 +120,6 @@
     flex:1;
     justify-content:flex-end;
   }
-  .api-config-row{
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:8px;
-    padding-top:10px;
-    border-top:1px solid rgba(255,255,255,0.07);
-    font-size:12px;
-    color:var(--muted);
-  }
-  .api-config-row input{
-    margin-bottom:0 !important;
-    padding:7px 10px !important;
-    font-size:12px !important;
-    max-width:310px;
-  }
-  .btn-api-save{
-    background:rgba(90,141,238,0.2);
-    color:#8ab4ff;
-    border:1px solid rgba(90,141,238,0.4);
-    padding:7px 12px;
-    border-radius:8px;
-    font-size:12px;
-    font-weight:600;
-    cursor:pointer;
-  }
-  .btn-api-save:hover{
-    background:rgba(90,141,238,0.35);
-  }
   select{
     padding:9px 12px;
     border-radius:9px;
@@ -471,15 +442,6 @@
         </div>
       </div>
     </div>
-
-    <!-- BOT API ENDPOINT BAR -->
-    <div class="api-config-row">
-      <span>🔌 <b>Bot API Endpoint:</b></span>
-      <input id="botApiInput" type="url" placeholder="http://rice.spinex.cloud:19206">
-      <button type="button" class="btn-api-save" id="saveApiUrlBtn">Connect API</button>
-      <button type="button" class="btn-api-save" id="resetApiUrlBtn" style="background:rgba(255,255,255,0.06);color:var(--muted);border-color:rgba(255,255,255,0.14);">Auto-Detect</button>
-      <span id="apiStatusBadge" style="font-weight:600;">⚪ Checking...</span>
-    </div>
   </div>
 </div>
 
@@ -546,22 +508,7 @@
 // ============================================================
 const DISCORD_CLIENT_ID = "1392734895515631616";
 const REDIRECT_URI = window.location.origin + window.location.pathname;
-const FALLBACK_BOT_API = "http://rice.spinex.cloud:19206";
-
-function getDefaultBotApi() {
-  if (window.location.origin && window.location.origin.startsWith("http") && !window.location.hostname.includes("github.io")) {
-    return window.location.origin;
-  }
-  return FALLBACK_BOT_API;
-}
-
-function getBotApiBase() {
-  const saved = (localStorage.getItem('nirvex_bot_api_base') || '').trim();
-  if (saved && !saved.includes('127.0.0.1') && !saved.includes('localhost')) {
-    return saved.replace(/\/+$/, '');
-  }
-  return getDefaultBotApi().replace(/\/+$/, '');
-}
+const BOT_API_BASE = "http://rice.spinex.cloud:19206";
 
 const defaultEmbed = () => ({title:"",description:"",color:"#5865F2",image:"",footerText:"",footerIcon:""});
 let embeds=[defaultEmbed()];
@@ -596,32 +543,8 @@ function logoutDiscord() {
   setStatus("Logged out from Discord.", false);
 }
 
-async function checkApiHealth() {
-  const base = getBotApiBase();
-  const badge = $('apiStatusBadge');
-  if (window.location.protocol === 'https:' && base.startsWith('http://')) {
-    badge.textContent = '⚠️ Open site via http://rice.spinex.cloud:19206/ so API matches protocol';
-    badge.style.color = '#ffab00';
-    return false;
-  }
-  try {
-    const res = await fetch(`${base}/api/health`);
-    if (res.ok) {
-      const data = await res.json();
-      badge.textContent = `🟢 Connected (${data.bot} • ${data.guilds} servers)`;
-      badge.style.color = '#00e676';
-      return true;
-    }
-  } catch (e) {}
-  badge.textContent = '🔴 Bot API Unreachable (Check Port 19206)';
-  badge.style.color = '#ff6b8b';
-  return false;
-}
-
 async function initDiscordSession() {
   $('discordLoginBtn').href = getDiscordAuthUrl();
-  $('botApiInput').value = getBotApiBase();
-  const apiOnline = await checkApiHealth();
 
   if (window.location.hash.includes('access_token=')) {
     const hashParams = new URLSearchParams(window.location.hash.substring(1));
@@ -666,8 +589,9 @@ async function initDiscordSession() {
       return (perms & ADMIN) === ADMIN || (perms & MANAGE_WEBHOOKS) === MANAGE_WEBHOOKS;
     });
 
+    let apiConnected = false;
     try {
-      const botCheckRes = await fetch(`${getBotApiBase()}/api/mutual-guilds`, {
+      const botCheckRes = await fetch(`${BOT_API_BASE}/api/mutual-guilds`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -677,6 +601,7 @@ async function initDiscordSession() {
       });
 
       if (botCheckRes.ok) {
+        apiConnected = true;
         const data = await botCheckRes.json();
         const mutualIds = new Set((data.guilds || []).map(g => g.id));
         manageableGuilds = adminGuilds.map(g => ({
@@ -689,42 +614,32 @@ async function initDiscordSession() {
         throw new Error("API status " + botCheckRes.status);
       }
     } catch (apiErr) {
-      manageableGuilds = adminGuilds.map(g => ({ id: g.id, name: g.name, bot_present: false }));
-      $('discordServerCount').textContent = `${adminGuilds.length} Admin Server(s) • ${apiOnline ? 'Check Bot Perms' : 'Bot API Offline'}`;
+      // Allow selecting any admin server when HTTPS->HTTP browser security blocks direct API check
+      manageableGuilds = adminGuilds.map(g => ({ id: g.id, name: g.name, bot_present: true }));
+      $('discordServerCount').textContent = `${adminGuilds.length} Admin Server(s)`;
+      if (window.location.protocol === 'https:') {
+        setStatus("Note: Browser blocks HTTP Bot API on HTTPS pages (enable Insecure Content for this site in browser settings to load channels).", true);
+      }
     }
 
     const guildSelect = $('guildSelect');
     guildSelect.innerHTML = '<option value="">-- Select Your Server --</option>';
 
-    // Sort bot-connected servers to the top so they are easy to pick
     manageableGuilds.sort((a, b) => Number(b.bot_present) - Number(a.bot_present));
 
     manageableGuilds.forEach(g => {
       const opt = document.createElement('option');
       opt.value = g.id;
-      opt.textContent = g.bot_present ? `🟢 ${g.name}` : `⚪ ${g.name} (Add Bot to Server)`;
-      opt.disabled = !g.bot_present;
+      opt.textContent = apiConnected
+        ? (g.bot_present ? `🟢 ${g.name}` : `⚪ ${g.name} (Add Bot to Server)`)
+        : `🔹 ${g.name}`;
+      opt.disabled = apiConnected ? !g.bot_present : false;
       guildSelect.appendChild(opt);
     });
   } catch (err) {
     console.error("Discord OAuth session error:", err);
   }
 }
-
-$('saveApiUrlBtn').onclick = async () => {
-  const val = $('botApiInput').value.trim().replace(/\/+$/, '');
-  if (!val) return;
-  localStorage.setItem('nirvex_bot_api_base', val);
-  setStatus('Testing Bot API connection...', false);
-  await initDiscordSession();
-};
-
-$('resetApiUrlBtn').onclick = async () => {
-  localStorage.removeItem('nirvex_bot_api_base');
-  $('botApiInput').value = getDefaultBotApi();
-  setStatus('Reset to auto-detected server API...', false);
-  await initDiscordSession();
-};
 
 $('discordLogoutBtn').onclick = logoutDiscord;
 
@@ -740,7 +655,7 @@ $('guildSelect').addEventListener('change', async (e) => {
   }
 
   try {
-    const res = await fetch(`${getBotApiBase()}/api/guilds/${guildId}/channels`, {
+    const res = await fetch(`${BOT_API_BASE}/api/guilds/${guildId}/channels`, {
       headers: { Authorization: `Bearer ${discordAccessToken}` }
     });
     if (!res.ok) throw new Error("Failed to load channels");
@@ -756,7 +671,7 @@ $('guildSelect').addEventListener('change', async (e) => {
     channelSelect.disabled = false;
   } catch (err) {
     channelSelect.innerHTML = '<option value="">Error loading channels</option>';
-    setStatus("Failed to load server channels: " + err.message, true);
+    setStatus("Failed to load channels: browser blocked HTTP request on HTTPS page (allow Insecure Content in site settings).", true);
   }
 });
 
@@ -767,7 +682,7 @@ $('channelSelect').addEventListener('change', async (e) => {
 
   try {
     setStatus("Syncing webhook for selected channel...", false);
-    const res = await fetch(`${getBotApiBase()}/api/guilds/${guildId}/channels/${channelId}/webhook`, {
+    const res = await fetch(`${BOT_API_BASE}/api/guilds/${guildId}/channels/${channelId}/webhook`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1090,18 +1005,14 @@ window.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
   const incomingWebhook = params.get('webhook');
   const incomingTemplate = params.get('template');
-  const incomingApi = params.get('api');
 
-  if (incomingApi) {
-    localStorage.setItem('nirvex_bot_api_base', incomingApi.trim().replace(/\/+$/, ''));
-  }
   if (incomingTemplate && BUILTIN_TEMPLATES[incomingTemplate]) {
     applyTemplate(incomingTemplate);
   }
   if (incomingWebhook) {
     syncWebhookFromUrl(incomingWebhook);
   }
-  if (incomingWebhook || incomingTemplate || incomingApi) {
+  if (incomingWebhook || incomingTemplate) {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 
