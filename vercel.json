@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/bot-api/:path*",
+      "destination": "http://rice.spinex.cloud:19206/:path*"
+    }
+  ]
+}
