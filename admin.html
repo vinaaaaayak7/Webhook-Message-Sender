@@ -134,11 +134,12 @@
     justify-content:center;
     gap:7px;
     text-decoration:none;
-    transition:transform 0.18s var(--ease-spring), filter 0.2s ease, background 0.2s ease;
+    transition:transform 0.18s var(--ease-spring), filter 0.2s ease, background 0.2s ease, opacity 0.2s ease;
     font-family:inherit;
   }
-  .btn:hover{transform:translateY(-1.5px); filter:brightness(1.08);}
-  .btn:active{transform:scale(0.96);}
+  .btn:hover:not(:disabled){transform:translateY(-1.5px); filter:brightness(1.08);}
+  .btn:active:not(:disabled){transform:scale(0.96);}
+  .btn:disabled{opacity:0.55; cursor:not-allowed;}
   .btn-primary{background:linear-gradient(90deg,var(--accent-start),var(--accent-end)); color:#fff; box-shadow:0 6px 18px rgba(90,141,238,0.35);}
   .btn-discord{background:var(--discord); color:#fff;}
   .btn-ghost{background:rgba(255,255,255,0.06); color:#dce4f2; border:1px solid rgba(255,255,255,0.1);}
@@ -423,6 +424,7 @@
       </div>
       <a href="./index.html" class="btn btn-ghost">← Back to Studio</a>
       <button type="button" class="btn btn-primary" id="refreshAllBtn" style="display:none;">↻ Refresh</button>
+      <button type="button" class="btn btn-danger" id="logoutAdminBtn" style="display:none;">Logout</button>
     </div>
   </div>
 
@@ -563,7 +565,10 @@
         <div class="card">
           <div class="card-header">
             <h3 class="card-title">📜 Recent Webhook Sync Logs</h3>
-            <button type="button" class="btn btn-danger btn-sm" id="clearLogsBtn">Clear Logs</button>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="text" id="logSearch" placeholder="Filter logs..." style="max-width:170px;padding:6px 10px;font-size:12px;" />
+              <button type="button" class="btn btn-danger btn-sm" id="clearLogsBtn">Clear Logs</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -655,6 +660,7 @@ const BOT_API_BASE = window.location.protocol === "https:"
 const $ = id => document.getElementById(id);
 let discordAccessToken = localStorage.getItem('nirvex_discord_token') || null;
 let cachedGuilds = [];
+let cachedLogs = [];
 
 function escapeHtml(s = '') {
   return String(s)
@@ -666,6 +672,7 @@ function escapeHtml(s = '') {
 
 function showToast(msg, type = 'info') {
   const c = $('toastContainer');
+  while (c.children.length >= 3) c.firstElementChild.remove();
   const el = document.createElement('div');
   el.className = 'toast';
   const icon = type === 'success' ? '✅' : type === 'error' ? '⚠️' : '🔔';
@@ -682,6 +689,31 @@ function getDiscordAuthUrl() {
     `&response_type=token` +
     `&scope=${encodeURIComponent("identify guilds")}`
   );
+}
+
+function logoutSession() {
+  localStorage.removeItem('nirvex_discord_token');
+  discordAccessToken = null;
+  $('adminPill').style.display = 'none';
+  $('refreshAllBtn').style.display = 'none';
+  $('logoutAdminBtn').style.display = 'none';
+  renderGate(
+    '🔑',
+    'Logged Out',
+    'Login with your Discord Owner account to access the Admin Control Center.',
+    `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>
+     <a class="btn btn-ghost" href="./index.html">Go to Studio</a>`
+  );
+}
+
+async function withButtonLock(btn, fn) {
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  try {
+    await fn();
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function adminFetch(path, options = {}) {
@@ -710,19 +742,23 @@ function renderGate(icon, title, desc, buttonsHtml) {
 }
 
 function formatUptime(sec) {
-  const d = Math.floor(sec / 86400);
-  const h = Math.floor((sec % 86400) / 3600);
-  const m = Math.floor((sec % 3600) / 60);
+  const s = Number(sec || 0);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
   if (d > 0) return `${d}d ${h}h ${m}m`;
   if (h > 0) return `${h}h ${m}m`;
-  return `${m}m ${sec % 60}s`;
+  return `${m}m ${s % 60}s`;
 }
 
+// ============================================================
+// SERVERS RENDER + DELEGATED ACTION
+// ============================================================
 function renderServers(filter = '') {
   const q = filter.trim().toLowerCase();
   const list = $('serversList');
   const filtered = cachedGuilds.filter(g =>
-    g.name.toLowerCase().includes(q) || String(g.id).includes(q)
+    (g.name || '').toLowerCase().includes(q) || String(g.id).includes(q)
   );
 
   if (!filtered.length) {
@@ -735,32 +771,42 @@ function renderServers(filter = '') {
       <div class="row-left">
         ${g.icon
           ? `<img class="guild-icon" src="${escapeHtml(g.icon)}" alt="">`
-          : `<div class="guild-icon">${escapeHtml((g.name[0] || 'S').toUpperCase())}</div>`
+          : `<div class="guild-icon">${escapeHtml((g.name?.[0] || 'S').toUpperCase())}</div>`
         }
         <div style="min-width:0;">
           <div class="row-title">${escapeHtml(g.name)}</div>
-          <div class="row-sub">ID: ${escapeHtml(g.id)} • 👥 ${g.member_count} members</div>
+          <div class="row-sub">ID: ${escapeHtml(g.id)} • 👥 ${Number(g.member_count || 0).toLocaleString()} members</div>
         </div>
       </div>
-      <button type="button" class="btn btn-danger btn-sm" onclick="leaveGuild('${g.id}', '${escapeHtml(g.name).replaceAll("'", "\\'")}')">Leave Server</button>
+      <button type="button" class="btn btn-danger btn-sm" data-action="leave-guild" data-id="${escapeHtml(g.id)}" data-name="${escapeHtml(g.name)}">Leave Server</button>
     </div>
   `).join('');
 }
 
-async function leaveGuild(guildId, guildName) {
+$('serversList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action="leave-guild"]');
+  if (!btn) return;
+  const guildId = btn.dataset.id;
+  const guildName = btn.dataset.name;
   if (!confirm(`Make the bot leave "${guildName}" (${guildId})?`)) return;
-  try {
-    await adminFetch('/api/admin/leave-guild', {
-      method: 'POST',
-      body: JSON.stringify({ guild_id: guildId })
-    });
-    showToast(`Bot left ${guildName}`, 'success');
-    loadDashboard();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
-}
 
+  await withButtonLock(btn, async () => {
+    try {
+      await adminFetch('/api/admin/leave-guild', {
+        method: 'POST',
+        body: JSON.stringify({ guild_id: guildId })
+      });
+      showToast(`Bot left ${guildName}`, 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+// ============================================================
+// BLOCKLIST RENDER + DELEGATED ACTION
+// ============================================================
 function renderBlocked(blocked) {
   const list = $('blockedList');
   const rows = [
@@ -782,31 +828,50 @@ function renderBlocked(blocked) {
           <div class="row-sub">${escapeHtml(item.reason || 'No reason')}</div>
         </div>
       </div>
-      <button type="button" class="btn btn-ghost btn-sm" onclick="unblockId('${item.type}', '${escapeHtml(item.id)}')">Unblock</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="unblock" data-type="${escapeHtml(item.type)}" data-id="${escapeHtml(item.id)}">Unblock</button>
     </div>
   `).join('');
 }
 
-async function unblockId(targetType, targetId) {
-  try {
-    await adminFetch('/api/admin/block', {
-      method: 'POST',
-      body: JSON.stringify({ action: 'remove', target_type: targetType, target_id: targetId })
-    });
-    showToast(`Unblocked ${targetId}`, 'success');
-    loadDashboard();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
-}
+$('blockedList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action="unblock"]');
+  if (!btn) return;
+  const targetType = btn.dataset.type;
+  const targetId = btn.dataset.id;
 
-function renderLogs(logs) {
+  await withButtonLock(btn, async () => {
+    try {
+      await adminFetch('/api/admin/block', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'remove', target_type: targetType, target_id: targetId })
+      });
+      showToast(`Unblocked ${targetId}`, 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+// ============================================================
+// LOGS RENDER + FILTER
+// ============================================================
+function renderLogs(filter = '') {
+  const q = filter.trim().toLowerCase();
   const tbody = $('logsTableBody');
-  if (!logs || !logs.length) {
-    tbody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">No webhook activity recorded yet.</td></tr>`;
+  const filtered = (cachedLogs || []).filter(l =>
+    !q ||
+    (l.username || '').toLowerCase().includes(q) ||
+    String(l.user_id || '').includes(q) ||
+    (l.guild_name || '').toLowerCase().includes(q) ||
+    (l.channel_name || '').toLowerCase().includes(q)
+  );
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">No matching webhook activity found.</td></tr>`;
     return;
   }
-  tbody.innerHTML = logs.slice().reverse().map(l => `
+  tbody.innerHTML = filtered.slice().reverse().map(l => `
     <tr>
       <td><b>${escapeHtml(l.username || 'Unknown')}</b><br><span style="color:var(--muted);font-size:11px;">${escapeHtml(l.user_id || '')}</span></td>
       <td>${escapeHtml(l.guild_name || '')}<br><span style="color:#8ab4ff;font-size:11px;">#${escapeHtml(l.channel_name || '')}</span></td>
@@ -815,6 +880,9 @@ function renderLogs(logs) {
   `).join('');
 }
 
+// ============================================================
+// GLOBAL TEMPLATES RENDER + DELEGATED ACTION
+// ============================================================
 function renderGlobalTemplates(templates) {
   const list = $('globalTemplatesList');
   if (!templates || !templates.length) {
@@ -830,59 +898,111 @@ function renderGlobalTemplates(templates) {
           <div class="row-sub">${escapeHtml(t.title || '')}</div>
         </div>
       </div>
-      <button type="button" class="btn btn-danger btn-sm" onclick="deleteGlobalTemplate('${escapeHtml(t.id)}')">Delete</button>
+      <button type="button" class="btn btn-danger btn-sm" data-action="delete-tpl" data-id="${escapeHtml(t.id)}">Delete</button>
     </div>
   `).join('');
 }
 
-async function deleteGlobalTemplate(id) {
-  try {
-    await adminFetch('/api/admin/templates', {
-      method: 'POST',
-      body: JSON.stringify({ action: 'delete', id })
-    });
-    showToast('Global template removed', 'success');
-    loadDashboard();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
-}
+$('globalTemplatesList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action="delete-tpl"]');
+  if (!btn) return;
+  const id = btn.dataset.id;
 
+  await withButtonLock(btn, async () => {
+    try {
+      await adminFetch('/api/admin/templates', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'delete', id })
+      });
+      showToast('Global template removed', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+// ============================================================
+// TRANSCRIPTS RENDER + AUTHENTICATED VIEWER & DELETE
+// ============================================================
 function renderTranscripts(files) {
   const list = $('transcriptsList');
   if (!files || !files.length) {
     list.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:10px;">No ticket transcripts saved yet.</div>`;
     return;
   }
-  list.innerHTML = files.map(f => `
-    <div class="list-row">
-      <div class="row-left">
-        <div class="guild-icon">🎫</div>
-        <div>
-          <div class="row-title">${escapeHtml(f.name)}</div>
-          <div class="row-sub">${f.size_kb} KB • ${escapeHtml(f.modified)}</div>
+  list.innerHTML = files.map(item => {
+    const f = typeof item === 'string' ? { name: item, size_kb: '?', modified: '' } : item;
+    return `
+      <div class="list-row">
+        <div class="row-left">
+          <div class="guild-icon">🎫</div>
+          <div>
+            <div class="row-title">${escapeHtml(f.name)}</div>
+            <div class="row-sub">${escapeHtml(String(f.size_kb))} KB${f.modified ? ' • ' + escapeHtml(f.modified) : ''}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" data-action="open-transcript" data-name="${escapeHtml(f.name)}">Open</button>
+          <button type="button" class="btn btn-danger btn-sm" data-action="delete-transcript" data-name="${escapeHtml(f.name)}">Delete</button>
         </div>
       </div>
-      <div style="display:flex;gap:8px;">
-        <a href="${BOT_API_BASE}/transcripts/${encodeURIComponent(f.name)}" target="_blank" class="btn btn-ghost btn-sm">Open</a>
-        <button type="button" class="btn btn-danger btn-sm" onclick="deleteTranscript('${escapeHtml(f.name)}')">Delete</button>
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
-async function deleteTranscript(filename) {
-  if (!confirm(`Delete transcript ${filename}?`)) return;
-  try {
-    await adminFetch(`/api/admin/transcripts/${encodeURIComponent(filename)}`, { method: 'DELETE' });
-    showToast('Transcript deleted', 'success');
-    loadDashboard();
-  } catch (err) {
-    showToast(err.message, 'error');
+$('transcriptsList').addEventListener('click', async (e) => {
+  const openBtn = e.target.closest('button[data-action="open-transcript"]');
+  if (openBtn) {
+    const filename = openBtn.dataset.name;
+    await withButtonLock(openBtn, async () => {
+      try {
+        const res = await fetch(`${BOT_API_BASE}/api/admin/transcripts/${encodeURIComponent(filename)}`, {
+          headers: { Authorization: `Bearer ${discordAccessToken}` }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const html = await res.text();
+        const blob = new Blob([html], { type: 'text/html' });
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      } catch (err) {
+        showToast('Transcript open failed: ' + err.message, 'error');
+      }
+    });
+    return;
   }
-}
 
+  const delBtn = e.target.closest('button[data-action="delete-transcript"]');
+  if (delBtn) {
+    const filename = delBtn.dataset.name;
+    if (!confirm(`Delete transcript ${filename}?`)) return;
+    await withButtonLock(delBtn, async () => {
+      try {
+        await adminFetch(`/api/admin/transcripts/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+        showToast('Transcript deleted', 'success');
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  }
+});
+
+// ============================================================
+// MAIN DASHBOARD LOADER
+// ============================================================
 async function loadDashboard() {
+  if (window.location.hash.includes('access_token=')) {
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    const token = hashParams.get('access_token');
+    if (token) {
+      discordAccessToken = token;
+      localStorage.setItem('nirvex_discord_token', token);
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }
+
   if (!discordAccessToken) {
     renderGate(
       '🔑',
@@ -900,17 +1020,16 @@ async function loadDashboard() {
     $('gateView').style.display = 'none';
     $('dashboardView').style.display = 'block';
     $('refreshAllBtn').style.display = 'inline-flex';
+    $('logoutAdminBtn').style.display = 'inline-flex';
 
-    // Admin Pill
     $('adminPill').style.display = 'flex';
     $('adminName').textContent = data.admin.username;
     $('adminAvatar').src = data.admin.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png';
 
-    // Stats
     $('statPing').textContent = `${data.stats.ping_ms} ms`;
     $('statUptime').textContent = `Uptime: ${formatUptime(data.stats.uptime_seconds)}`;
     $('statGuilds').textContent = data.stats.guild_count;
-    $('statMembers').textContent = `${data.stats.member_count.toLocaleString()} Total Members`;
+    $('statMembers').textContent = `${Number(data.stats.member_count || 0).toLocaleString()} Total Members`;
     $('statLogs').textContent = (data.logs || []).length;
     const blockedTotal = (data.blocked?.users?.length || 0) + (data.blocked?.guilds?.length || 0);
     $('statBlocked').textContent = `${blockedTotal} Blocked IDs`;
@@ -918,29 +1037,30 @@ async function loadDashboard() {
     $('tabGuildCount').textContent = data.stats.guild_count;
     $('ownerIdsDisplay').textContent = (data.owner_ids || []).join(', ');
 
-    // Presence
     if (data.presence) {
       $('presenceStatus').value = data.presence.status || 'online';
       $('presenceType').value = data.presence.activity_type || 'watching';
       $('presenceText').value = data.presence.activity_text || '';
     }
 
-    // Banner
     if (data.banner) {
       $('bannerEnabled').value = String(Boolean(data.banner.enabled));
       $('bannerText').value = data.banner.text || '';
     }
 
     cachedGuilds = data.guilds || [];
+    cachedLogs = data.logs || [];
     renderServers($('serverSearch').value);
     renderBlocked(data.blocked || { users: [], guilds: [] });
-    renderLogs(data.logs || []);
+    renderLogs($('logSearch').value);
     renderGlobalTemplates(data.global_templates || []);
     renderTranscripts(data.transcripts || []);
   } catch (err) {
+    $('refreshAllBtn').style.display = 'none';
     if (err.status === 401) {
       localStorage.removeItem('nirvex_discord_token');
       discordAccessToken = null;
+      $('logoutAdminBtn').style.display = 'none';
       renderGate(
         '⏳',
         'Session Expired',
@@ -948,13 +1068,16 @@ async function loadDashboard() {
         `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>`
       );
     } else if (err.status === 403) {
+      $('logoutAdminBtn').style.display = 'inline-flex';
       renderGate(
         '⛔',
         'Access Denied — Owner Only',
         err.message || 'Your Discord account is not authorized to view this Admin Control Center.',
-        `<a class="btn btn-primary" href="./index.html">Return to Webhook Studio</a>`
+        `<button type="button" class="btn btn-discord" onclick="logoutSession()">Switch Discord Account</button>
+         <a class="btn btn-primary" href="./index.html">Return to Webhook Studio</a>`
       );
     } else {
+      $('logoutAdminBtn').style.display = 'inline-flex';
       renderGate(
         '⚠️',
         'Bot API Unreachable',
@@ -977,112 +1100,129 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 
 $('serverSearch').addEventListener('input', e => renderServers(e.target.value));
+$('logSearch').addEventListener('input', e => renderLogs(e.target.value));
+$('logoutAdminBtn').addEventListener('click', logoutSession);
+
 $('refreshAllBtn').addEventListener('click', () => {
-  showToast('Refreshing dashboard...', 'info');
-  loadDashboard();
+  withButtonLock($('refreshAllBtn'), async () => {
+    showToast('Refreshing dashboard...', 'info');
+    await loadDashboard();
+  });
 });
 
-$('savePresenceBtn').addEventListener('click', async () => {
-  try {
-    await adminFetch('/api/admin/presence', {
-      method: 'POST',
-      body: JSON.stringify({
-        status: $('presenceStatus').value,
-        activity_type: $('presenceType').value,
-        activity_text: $('presenceText').value.trim()
-      })
-    });
-    showToast('Bot presence updated live!', 'success');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+$('savePresenceBtn').addEventListener('click', () => {
+  withButtonLock($('savePresenceBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/presence', {
+        method: 'POST',
+        body: JSON.stringify({
+          status: $('presenceStatus').value,
+          activity_type: $('presenceType').value,
+          activity_text: $('presenceText').value.trim()
+        })
+      });
+      showToast('Bot presence updated live!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 });
 
-$('syncCommandsBtn').addEventListener('click', async () => {
-  try {
-    const res = await adminFetch('/api/admin/sync-commands', { method: 'POST' });
-    showToast(`Synced ${res.synced_count} slash commands!`, 'success');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+$('syncCommandsBtn').addEventListener('click', () => {
+  withButtonLock($('syncCommandsBtn'), async () => {
+    try {
+      const res = await adminFetch('/api/admin/sync-commands', { method: 'POST' });
+      showToast(`Synced ${res.synced_count} slash commands!`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 });
 
-async function clearAllLogs() {
+async function clearAllLogs(triggerBtn) {
   if (!confirm('Clear all webhook audit logs?')) return;
-  try {
-    await adminFetch('/api/admin/logs/clear', { method: 'POST' });
-    showToast('Audit logs cleared', 'success');
-    loadDashboard();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  await withButtonLock(triggerBtn, async () => {
+    try {
+      await adminFetch('/api/admin/logs/clear', { method: 'POST' });
+      showToast('Audit logs cleared', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 }
-$('clearLogsBtn').addEventListener('click', clearAllLogs);
-$('clearLogsQuickBtn').addEventListener('click', clearAllLogs);
+$('clearLogsBtn').addEventListener('click', () => clearAllLogs($('clearLogsBtn')));
+$('clearLogsQuickBtn').addEventListener('click', () => clearAllLogs($('clearLogsQuickBtn')));
 
-$('addBlockBtn').addEventListener('click', async () => {
+$('addBlockBtn').addEventListener('click', () => {
   const targetId = $('blockTargetId').value.trim();
   if (!targetId) return showToast('Enter a valid Discord ID', 'error');
-  try {
-    await adminFetch('/api/admin/block', {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'add',
-        target_type: $('blockType').value,
-        target_id: targetId,
-        reason: $('blockReason').value.trim()
-      })
-    });
-    $('blockTargetId').value = '';
-    $('blockReason').value = '';
-    showToast(`Blocked ${targetId}`, 'success');
-    loadDashboard();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  withButtonLock($('addBlockBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/block', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'add',
+          target_type: $('blockType').value,
+          target_id: targetId,
+          reason: $('blockReason').value.trim()
+        })
+      });
+      $('blockTargetId').value = '';
+      $('blockReason').value = '';
+      showToast(`Blocked ${targetId}`, 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 });
 
-$('saveBannerBtn').addEventListener('click', async () => {
-  try {
-    await adminFetch('/api/admin/banner', {
-      method: 'POST',
-      body: JSON.stringify({
-        enabled: $('bannerEnabled').value === 'true',
-        text: $('bannerText').value.trim()
-      })
-    });
-    showToast('Global banner settings saved!', 'success');
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+$('saveBannerBtn').addEventListener('click', () => {
+  withButtonLock($('saveBannerBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/banner', {
+        method: 'POST',
+        body: JSON.stringify({
+          enabled: $('bannerEnabled').value === 'true',
+          text: $('bannerText').value.trim()
+        })
+      });
+      showToast('Global banner settings saved!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 });
 
-$('addGlobalTplBtn').addEventListener('click', async () => {
+$('addGlobalTplBtn').addEventListener('click', () => {
   const label = $('tplName').value.trim();
   const title = $('tplTitle').value.trim();
   const description = $('tplDesc').value.trim();
   if (!label || (!title && !description)) {
     return showToast('Template name and title/description required', 'error');
   }
-  try {
-    await adminFetch('/api/admin/templates', {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'add',
-        label,
-        title,
-        description,
-        color: $('tplColor').value
-      })
-    });
-    $('tplName').value = '';
-    $('tplTitle').value = '';
-    $('tplDesc').value = '';
-    showToast(`Published global template "${label}"`, 'success');
-    loadDashboard();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+  withButtonLock($('addGlobalTplBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/templates', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'add',
+          label,
+          title,
+          description,
+          color: $('tplColor').value
+        })
+      });
+      $('tplName').value = '';
+      $('tplTitle').value = '';
+      $('tplDesc').value = '';
+      showToast(`Published global template "${label}"`, 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 });
 
 window.addEventListener('DOMContentLoaded', loadDashboard);
