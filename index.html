@@ -1245,11 +1245,21 @@
 
 <script>
 // ============================================================
-// CONFIGURATION & AUTO-HTTPS TUNNEL RESOLVER
+// CONFIGURATION & DIRECT VERCEL HTTPS PROXY
 // ============================================================
 const DISCORD_CLIENT_ID = "1392734895515631616";
-const REDIRECT_URI = window.location.origin + window.location.pathname;
-let BOT_API_BASE = localStorage.getItem('nirvex_bot_api_base') || "http://rice.spinex.cloud:19206";
+const CANONICAL_VERCEL_URI = "https://webhookmessagesender.vercel.app/";
+const REDIRECT_URI = window.location.hostname === "webhookmessagesender.vercel.app"
+  ? CANONICAL_VERCEL_URI
+  : (window.location.origin + window.location.pathname.replace(/\/index\.html$/, '/'));
+
+// Clear any stale temporary tunnel URLs saved previously
+localStorage.removeItem('nirvex_bot_api_base');
+
+// Uses Vercel's same-origin HTTPS rewrite (/bot-api -> http://rice.spinex.cloud:19206) automatically
+let BOT_API_BASE = window.location.protocol === "https:"
+  ? "/bot-api"
+  : "http://rice.spinex.cloud:19206";
 
 const defaultEmbed = () => ({title:"",description:"",color:"#5865F2",image:"",footerText:"",footerIcon:""});
 let embeds=[defaultEmbed()];
@@ -1371,7 +1381,6 @@ function showToast(message, type = 'info') {
   const container = $('toastContainer');
   const toastKey = `${type}:${message}`;
 
-  // If the exact same toast is already visible, bump it & reset timer instead of stacking duplicates
   const existing = Array.from(container.children).find(
     el => el.dataset.toastKey === toastKey && !el.classList.contains('hiding')
   );
@@ -1390,7 +1399,6 @@ function showToast(message, type = 'info') {
     return;
   }
 
-  // Cap maximum visible toasts to 2 so the screen never floods
   while (container.children.length >= 2) {
     const oldest = container.firstElementChild;
     if (oldest._dismissTimer) clearTimeout(oldest._dismissTimer);
@@ -1567,7 +1575,7 @@ async function handleGuildSelect(guildId) {
     const res = await fetch(`${BOT_API_BASE}/api/guilds/${guildId}/channels`, {
       headers: { Authorization: `Bearer ${discordAccessToken}` }
     });
-    if (!res.ok) throw new Error("Failed to load channels");
+    if (!res.ok) throw new Error("Failed to load channels (HTTP " + res.status + ")");
     const data = await res.json();
 
     const channelItems = [
@@ -1584,8 +1592,8 @@ async function handleGuildSelect(guildId) {
     setDropdownDisabled('channelDropdown', 'channelTrigger', false);
   } catch (err) {
     $('channelTrigger').textContent = 'Error loading channels';
-    setStatus("Could not load channels — run /webhook in Discord to refresh the live HTTPS tunnel URL.", true);
-    showToast("Run /webhook in Discord to refresh Bot API", "error");
+    setStatus("Could not load channels — make sure your Discord bot is running.", true);
+    showToast("Could not reach Bot API — check if bot is online", "error");
   }
 }
 
@@ -1702,11 +1710,7 @@ async function initDiscordSession() {
     } catch (apiErr) {
       manageableGuilds = adminGuilds.map(g => ({ id: g.id, name: g.name, bot_present: true }));
       $('discordServerCount').textContent = `${adminGuilds.length} Admin Server(s)`;
-      if (BOT_API_BASE.startsWith('https://')) {
-        setStatus("Bot HTTPS tunnel expired or offline — run /webhook in Discord to sync the latest live link.", true);
-      } else {
-        setStatus("Run /webhook in Discord once to auto-connect the free HTTPS Bot API tunnel.", true);
-      }
+      setStatus("Bot API offline — make sure your bot container is running.", true);
     }
 
     manageableGuilds.sort((a, b) => Number(b.bot_present) - Number(a.bot_present));
@@ -2110,7 +2114,7 @@ renderEmbedEditors(false);
 updatePreview(false);
 
 // ============================================================
-// AUTO-SYNC WEBHOOK, TEMPLATE & HTTPS API FROM BOT LINK
+// AUTO-SYNC WEBHOOK & TEMPLATE FROM OPTIONAL URL PARAMS
 // ============================================================
 async function syncWebhookFromUrl(rawUrl) {
   updateClearWebhookVisibility();
@@ -2143,15 +2147,6 @@ window.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
   const incomingWebhook = params.get('webhook');
   const incomingTemplate = params.get('template');
-  const incomingApi = params.get('api');
-
-  if (incomingApi) {
-    const cleanApi = incomingApi.trim().replace(/\/+$/, '');
-    if (cleanApi.startsWith('http://') || cleanApi.startsWith('https://')) {
-      BOT_API_BASE = cleanApi;
-      localStorage.setItem('nirvex_bot_api_base', cleanApi);
-    }
-  }
 
   if (incomingTemplate && BUILTIN_TEMPLATES[incomingTemplate]) {
     applyTemplate(incomingTemplate);
@@ -2159,7 +2154,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (incomingWebhook) {
     syncWebhookFromUrl(incomingWebhook);
   }
-  if (incomingWebhook || incomingTemplate || incomingApi) {
+  if (incomingWebhook || incomingTemplate || params.get('api')) {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 
