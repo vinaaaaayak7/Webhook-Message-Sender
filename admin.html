@@ -1,848 +1,1091 @@
-import os
-import re
-import io
-import json
-import time
-import html
-import asyncio
-from datetime import datetime, timezone
-from pathlib import Path
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Admin Control Center — Nirvex Studio</title>
+<style>
+  :root{
+    --bg:#080c17;
+    --panel:rgba(255,255,255,0.035);
+    --card:rgba(19,26,44,0.78);
+    --card-border:rgba(255,255,255,0.08);
+    --muted:#9aa6ba;
+    --accent-start:#5a8dee;
+    --accent-end:#a45cf7;
+    --discord:#5865F2;
+    --success:#00e676;
+    --warning:#ffab00;
+    --danger:#ff4d6d;
+    --ease-out-expo:cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring:cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    background:linear-gradient(135deg,#070b14 0%, #10182b 55%, #0b1120 100%);
+    background-attachment:fixed;
+    color:#eef3fb;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
 
-import aiohttp
-from aiohttp import web
-import discord
-from discord.ext import commands
-from discord import app_commands
-from dotenv import load_dotenv
+  .bg-orb{
+    position:fixed;
+    border-radius:50%;
+    filter:blur(95px);
+    opacity:0.24;
+    pointer-events:none;
+    z-index:0;
+  }
+  .bg-orb-1{width:420px;height:420px;background:radial-gradient(circle,#5a8dee,transparent 70%);top:-110px;left:-90px;}
+  .bg-orb-2{width:460px;height:460px;background:radial-gradient(circle,#a45cf7,transparent 70%);bottom:-130px;right:-100px;}
 
-try:
-    from PIL import Image
-except ImportError:
-    Image = None
+  .container{
+    position:relative;
+    z-index:1;
+    max-width:1240px;
+    margin:0 auto;
+    padding:22px 18px 48px;
+  }
 
-try:
-    import yt_dlp
-except ImportError:
-    yt_dlp = None
+  /* Top Navigation Bar */
+  .topbar{
+    background:var(--card);
+    backdrop-filter:blur(16px);
+    border:1px solid rgba(88,101,242,0.32);
+    border-radius:16px;
+    padding:14px 18px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    box-shadow:0 10px 32px rgba(0,0,0,0.35);
+    margin-bottom:20px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .brand-badge{
+    width:38px;
+    height:38px;
+    border-radius:11px;
+    background:linear-gradient(135deg,var(--accent-start),var(--accent-end));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    font-size:16px;
+    box-shadow:0 6px 18px rgba(90,141,238,0.4);
+  }
+  .brand h1{
+    margin:0;
+    font-size:18px;
+    font-weight:800;
+    background:linear-gradient(90deg,#7aa8ff,#c084fc);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .brand p{
+    margin:2px 0 0;
+    font-size:12px;
+    color:var(--muted);
+  }
 
-# ============================================================
-# 1. ENVIRONMENT & CONFIGURATION
-# ============================================================
-load_dotenv()
+  .top-actions{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .admin-pill{
+    display:none;
+    align-items:center;
+    gap:9px;
+    background:rgba(255,255,255,0.055);
+    border:1px solid rgba(255,255,255,0.1);
+    padding:5px 12px 5px 6px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:700;
+  }
+  .admin-pill img{
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    border:1.5px solid var(--success);
+  }
 
-DISCORD_TOKEN = (
-    os.getenv("DISCORD_TOKEN")
-    or os.getenv("BOT_TOKEN")
-    or os.getenv("DISCORD_BOT_TOKEN")
-    or os.getenv("TOKEN")
-    or ""
-).strip()
+  /* Buttons & Inputs */
+  .btn{
+    padding:9px 14px;
+    border-radius:10px;
+    border:none;
+    cursor:pointer;
+    font-weight:700;
+    font-size:12.5px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    text-decoration:none;
+    transition:transform 0.18s var(--ease-spring), filter 0.2s ease, background 0.2s ease;
+    font-family:inherit;
+  }
+  .btn:hover{transform:translateY(-1.5px); filter:brightness(1.08);}
+  .btn:active{transform:scale(0.96);}
+  .btn-primary{background:linear-gradient(90deg,var(--accent-start),var(--accent-end)); color:#fff; box-shadow:0 6px 18px rgba(90,141,238,0.35);}
+  .btn-discord{background:var(--discord); color:#fff;}
+  .btn-ghost{background:rgba(255,255,255,0.06); color:#dce4f2; border:1px solid rgba(255,255,255,0.1);}
+  .btn-success{background:rgba(0,230,118,0.15); color:var(--success); border:1px solid rgba(0,230,118,0.35);}
+  .btn-danger{background:rgba(255,77,109,0.15); color:#ff7593; border:1px solid rgba(255,77,109,0.32);}
+  .btn-sm{padding:6px 10px; font-size:11.5px; border-radius:8px;}
 
-SERVER_PORT = int(os.getenv("SERVER_PORT", "19206"))
-STUDIO_URL = os.getenv("STUDIO_URL", "https://webhookmessagesender.vercel.app").rstrip("/")
-EXTRA_ADMIN_IDS = {
-    x.strip() for x in os.getenv("ADMIN_USER_IDS", "").split(",") if x.strip()
+  input, select, textarea{
+    width:100%;
+    padding:9px 12px;
+    border-radius:9px;
+    background:#11192c;
+    border:1px solid rgba(255,255,255,0.11);
+    color:#fff;
+    font-size:13px;
+    outline:none;
+    font-family:inherit;
+    transition:border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  input:focus, select:focus, textarea:focus{
+    border-color:var(--accent-start);
+    box-shadow:0 0 0 3px rgba(90,141,238,0.18);
+  }
+  label{
+    display:block;
+    font-size:11.5px;
+    font-weight:700;
+    color:var(--muted);
+    margin-bottom:5px;
+  }
+
+  /* Gate Screen (Loading / Unauthorized) */
+  .gate-card{
+    max-width:480px;
+    margin:60px auto;
+    background:var(--card);
+    backdrop-filter:blur(16px);
+    border:1px solid var(--card-border);
+    border-radius:18px;
+    padding:30px 24px;
+    text-align:center;
+    box-shadow:0 16px 40px rgba(0,0,0,0.45);
+  }
+  .gate-icon{
+    font-size:38px;
+    margin-bottom:10px;
+  }
+  .gate-card h2{margin:0 0 8px; font-size:20px;}
+  .gate-card p{margin:0 0 18px; font-size:13.5px; color:var(--muted); line-height:1.5;}
+
+  /* Stats Grid */
+  .stats-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:14px;
+    margin-bottom:18px;
+  }
+  .stat-card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:15px;
+    padding:16px 18px;
+    backdrop-filter:blur(14px);
+  }
+  .stat-label{
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:var(--muted);
+  }
+  .stat-val{
+    font-size:24px;
+    font-weight:800;
+    margin-top:6px;
+    color:#fff;
+  }
+  .stat-sub{
+    font-size:11.5px;
+    color:var(--success);
+    margin-top:4px;
+  }
+
+  /* Navigation Tabs */
+  .tabs{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-bottom:18px;
+  }
+  .tab-btn{
+    padding:9px 15px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.09);
+    background:rgba(255,255,255,0.04);
+    color:#cfd8e8;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+    transition:all 0.2s ease;
+  }
+  .tab-btn:hover{border-color:var(--accent-start); color:#fff;}
+  .tab-btn.active{
+    background:linear-gradient(90deg,var(--accent-start),var(--accent-end));
+    border-color:transparent;
+    color:#fff;
+    box-shadow:0 4px 16px rgba(90,141,238,0.35);
+  }
+
+  .tab-pane{display:none;}
+  .tab-pane.active{display:block;}
+
+  /* Panels & Layouts */
+  .grid-2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:16px;
+    padding:18px;
+    backdrop-filter:blur(14px);
+    box-shadow:0 10px 28px rgba(0,0,0,0.32);
+  }
+  .card-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+  }
+  .card-title{
+    font-size:14px;
+    font-weight:800;
+    margin:0;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .form-row{margin-bottom:12px;}
+  .inline-fields{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+
+  /* Lists & Tables */
+  .item-list{
+    display:flex;
+    flex-direction:column;
+    gap:9px;
+    max-height:440px;
+    overflow-y:auto;
+  }
+  .list-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:10px 12px;
+    border-radius:11px;
+    background:rgba(255,255,255,0.035);
+    border:1px solid rgba(255,255,255,0.06);
+  }
+  .row-left{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    min-width:0;
+  }
+  .guild-icon{
+    width:36px;
+    height:36px;
+    border-radius:10px;
+    background:linear-gradient(135deg,var(--accent-start),var(--accent-end));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    font-size:14px;
+    flex-shrink:0;
+    object-fit:cover;
+  }
+  .row-title{
+    font-size:13.5px;
+    font-weight:700;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .row-sub{
+    font-size:11.5px;
+    color:var(--muted);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .table-wrap{
+    overflow-x:auto;
+    max-height:420px;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:12.5px;
+  }
+  th, td{
+    text-align:left;
+    padding:10px 10px;
+    border-bottom:1px solid rgba(255,255,255,0.07);
+  }
+  th{
+    color:var(--muted);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+  }
+  .badge{
+    display:inline-block;
+    padding:2px 8px;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:700;
+  }
+  .badge-user{background:rgba(90,141,238,0.2); color:#8ab4ff;}
+  .badge-guild{background:rgba(164,92,247,0.2); color:#d29eff;}
+
+  .toast-container{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    z-index:9999;
+  }
+  .toast{
+    background:rgba(17,24,42,0.95);
+    border:1px solid rgba(255,255,255,0.14);
+    color:#fff;
+    padding:10px 14px;
+    border-radius:11px;
+    font-size:13px;
+    font-weight:600;
+    box-shadow:0 12px 28px rgba(0,0,0,0.55);
+  }
+
+  @media (max-width:900px){
+    .stats-grid{grid-template-columns:repeat(2, 1fr);}
+    .grid-2{grid-template-columns:1fr;}
+  }
+  @media (max-width:540px){
+    .stats-grid{grid-template-columns:1fr;}
+    .inline-fields{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+
+<div class="container">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-badge">NX</div>
+      <div>
+        <h1>Nirvex Admin Control Center</h1>
+        <p>Owner-Only Bot, Server, Security & Studio Management</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="admin-pill" id="adminPill">
+        <img id="adminAvatar" src="" alt="Admin">
+        <span id="adminName">Owner</span>
+      </div>
+      <a href="./index.html" class="btn btn-ghost">← Back to Studio</a>
+      <button type="button" class="btn btn-primary" id="refreshAllBtn" style="display:none;">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- AUTH / SECURITY GATE -->
+  <div id="gateView" class="gate-card">
+    <div class="gate-icon" id="gateIcon">🔐</div>
+    <h2 id="gateTitle">Verifying Owner Session...</h2>
+    <p id="gateDesc">Checking your Discord OAuth2 session and bot ownership permissions.</p>
+    <div id="gateActions" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;"></div>
+  </div>
+
+  <!-- MAIN ADMIN DASHBOARD -->
+  <div id="dashboardView" style="display:none;">
+    <!-- KPI STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Bot Status & Ping</div>
+        <div class="stat-val" id="statPing">-- ms</div>
+        <div class="stat-sub" id="statUptime">Uptime: --</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Connected Servers</div>
+        <div class="stat-val" id="statGuilds">0</div>
+        <div class="stat-sub" id="statMembers">0 Total Members</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Webhook Activity</div>
+        <div class="stat-val" id="statLogs">0</div>
+        <div class="stat-sub" id="statBlocked">0 Blocked IDs</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Ticket Transcripts</div>
+        <div class="stat-val" id="statTranscripts">0</div>
+        <div class="stat-sub">Saved HTML Archives</div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="tabOverview">⚙️ Bot & Controls</button>
+      <button type="button" class="tab-btn" data-tab="tabServers">🌐 Servers (<span id="tabGuildCount">0</span>)</button>
+      <button type="button" class="tab-btn" data-tab="tabSecurity">🛡️ Security & Logs</button>
+      <button type="button" class="tab-btn" data-tab="tabStudio">🎨 Banner & Templates</button>
+      <button type="button" class="tab-btn" data-tab="tabTranscripts">🎫 Transcripts</button>
+    </div>
+
+    <!-- TAB 1: BOT & CONTROLS -->
+    <div class="tab-pane active" id="tabOverview">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🤖 Live Bot Presence</h3>
+          </div>
+          <div class="inline-fields form-row">
+            <div>
+              <label>Online Status</label>
+              <select id="presenceStatus">
+                <option value="online">🟢 Online</option>
+                <option value="idle">🟡 Idle</option>
+                <option value="dnd">🔴 Do Not Disturb</option>
+              </select>
+            </div>
+            <div>
+              <label>Activity Type</label>
+              <select id="presenceType">
+                <option value="watching">Watching</option>
+                <option value="playing">Playing</option>
+                <option value="listening">Listening to</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Status Text</label>
+            <input type="text" id="presenceText" placeholder="Nirvex Embed Studio | /webhook" />
+          </div>
+          <button type="button" class="btn btn-primary" id="savePresenceBtn">Update Bot Status</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">⚡ Quick Maintenance Actions</h3>
+          </div>
+          <p style="font-size:13px;color:var(--muted);margin-top:0;line-height:1.55;">
+            Re-sync global slash commands across Discord or clear cached webhook activity logs without restarting your Pterodactyl server.
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+            <button type="button" class="btn btn-success" id="syncCommandsBtn">🔄 Sync Slash Commands</button>
+            <button type="button" class="btn btn-danger" id="clearLogsQuickBtn">🧹 Clear Webhook Logs</button>
+          </div>
+          <div style="margin-top:16px;padding:11px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);font-size:12px;color:var(--muted);">
+            <b>Authorized Owner IDs:</b> <span id="ownerIdsDisplay">--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: CONNECTED SERVERS -->
+    <div class="tab-pane" id="tabServers">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">🌐 Bot-Connected Discord Servers</h3>
+          <input type="text" id="serverSearch" placeholder="Search server name or ID..." style="max-width:260px;" />
+        </div>
+        <div class="item-list" id="serversList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: SECURITY & LOGS -->
+    <div class="tab-pane" id="tabSecurity">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🚫 Block User or Server ID</h3>
+          </div>
+          <div class="inline-fields form-row">
+            <div>
+              <label>Target Type</label>
+              <select id="blockType">
+                <option value="user">Discord User ID</option>
+                <option value="guild">Discord Server ID</option>
+              </select>
+            </div>
+            <div>
+              <label>Discord ID</label>
+              <input type="text" id="blockTargetId" placeholder="e.g. 123456789012345678" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Reason (Optional)</label>
+            <input type="text" id="blockReason" placeholder="Spam / Abuse" />
+          </div>
+          <button type="button" class="btn btn-danger" id="addBlockBtn">+ Block ID</button>
+
+          <h4 style="margin:18px 0 10px;font-size:12.5px;color:var(--muted);text-transform:uppercase;">Active Blocklist</h4>
+          <div class="item-list" id="blockedList" style="max-height:220px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📜 Recent Webhook Sync Logs</h3>
+            <button type="button" class="btn btn-danger btn-sm" id="clearLogsBtn">Clear Logs</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Server / Channel</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: BANNER & GLOBAL TEMPLATES -->
+    <div class="tab-pane" id="tabStudio">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📢 Website Global Announcement Banner</h3>
+          </div>
+          <div class="form-row">
+            <label>Banner Status</label>
+            <select id="bannerEnabled">
+              <option value="false">Disabled (Hidden)</option>
+              <option value="true">Enabled (Visible on Website)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Banner Message</label>
+            <input type="text" id="bannerText" placeholder="e.g. 🚀 New Embed Templates are now live!" />
+          </div>
+          <button type="button" class="btn btn-primary" id="saveBannerBtn">Save Banner Settings</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">✨ Global Studio Templates</h3>
+          </div>
+          <div class="inline-fields form-row">
+            <div>
+              <label>Template Name</label>
+              <input type="text" id="tplName" placeholder="e.g. Support Notice" />
+            </div>
+            <div>
+              <label>Embed Color</label>
+              <input type="color" id="tplColor" value="#5865F2" style="height:38px;padding:2px;" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Embed Title</label>
+            <input type="text" id="tplTitle" placeholder="Official Notice" />
+          </div>
+          <div class="form-row">
+            <label>Embed Description</label>
+            <textarea id="tplDesc" rows="3" placeholder="Write embed description..."></textarea>
+          </div>
+          <button type="button" class="btn btn-success" id="addGlobalTplBtn">+ Publish Global Template</button>
+
+          <div class="item-list" id="globalTemplatesList" style="margin-top:14px;max-height:190px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: TICKET TRANSCRIPTS -->
+    <div class="tab-pane" id="tabTranscripts">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">🎫 Saved Ticket HTML Transcripts</h3>
+        </div>
+        <div class="item-list" id="transcriptsList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const DISCORD_CLIENT_ID = "1392734895515631616";
+const CANONICAL_VERCEL_URI = "https://webhookmessagesender.vercel.app/";
+const BOT_API_BASE = window.location.protocol === "https:"
+  ? "/bot-api"
+  : "http://rice.spinex.cloud:19206";
+
+const $ = id => document.getElementById(id);
+let discordAccessToken = localStorage.getItem('nirvex_discord_token') || null;
+let cachedGuilds = [];
+
+function escapeHtml(s = '') {
+  return String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 }
 
-BASE_DIR = Path(__file__).parent.resolve()
-TRANSCRIPTS_DIR = BASE_DIR / "transcripts"
-TRANSCRIPTS_DIR.mkdir(exist_ok=True)
-ADMIN_DATA_FILE = BASE_DIR / "admin_data.json"
-COOKIES_FILE = BASE_DIR / "cookies.txt"
-
-BOT_START_TIME = time.time()
-
-# ============================================================
-# 2. PERSISTENT ADMIN DATA STORE (JSON)
-# ============================================================
-DEFAULT_ADMIN_DATA = {
-    "presence": {
-        "status": "online",
-        "activity_type": "watching",
-        "activity_text": "Nirvex Embed Studio | /webhook"
-    },
-    "banner": {
-        "enabled": False,
-        "text": ""
-    },
-    "global_templates": [],
-    "blocked": {
-        "users": [],
-        "guilds": []
-    },
-    "logs": []
+function showToast(msg, type = 'info') {
+  const c = $('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  const icon = type === 'success' ? '✅' : type === 'error' ? '⚠️' : '🔔';
+  el.textContent = `${icon} ${msg}`;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
 }
 
+function getDiscordAuthUrl() {
+  return (
+    `https://discord.com/api/oauth2/authorize` +
+    `?client_id=${encodeURIComponent(DISCORD_CLIENT_ID)}` +
+    `&redirect_uri=${encodeURIComponent(CANONICAL_VERCEL_URI)}` +
+    `&response_type=token` +
+    `&scope=${encodeURIComponent("identify guilds")}`
+  );
+}
 
-def load_admin_data() -> dict:
-    if not ADMIN_DATA_FILE.exists():
-        save_admin_data(DEFAULT_ADMIN_DATA)
-        return json.loads(json.dumps(DEFAULT_ADMIN_DATA))
-    try:
-        data = json.loads(ADMIN_DATA_FILE.read_text(encoding="utf-8"))
-        for k, v in DEFAULT_ADMIN_DATA.items():
-            if k not in data:
-                data[k] = json.loads(json.dumps(v))
-        return data
-    except Exception:
-        return json.loads(json.dumps(DEFAULT_ADMIN_DATA))
+async function adminFetch(path, options = {}) {
+  const headers = {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${discordAccessToken}`,
+    ...(options.headers || {})
+  };
+  const res = await fetch(`${BOT_API_BASE}${path}`, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
 
+function renderGate(icon, title, desc, buttonsHtml) {
+  $('dashboardView').style.display = 'none';
+  $('gateView').style.display = 'block';
+  $('gateIcon').textContent = icon;
+  $('gateTitle').textContent = title;
+  $('gateDesc').textContent = desc;
+  $('gateActions').innerHTML = buttonsHtml;
+}
 
-def save_admin_data(data: dict) -> None:
-    ADMIN_DATA_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+function formatUptime(sec) {
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m ${sec % 60}s`;
+}
 
+function renderServers(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const list = $('serversList');
+  const filtered = cachedGuilds.filter(g =>
+    g.name.toLowerCase().includes(q) || String(g.id).includes(q)
+  );
 
-def append_audit_log(user_id: str, username: str, guild_name: str, channel_name: str) -> None:
-    data = load_admin_data()
-    logs = data.setdefault("logs", [])
-    logs.append({
-        "user_id": str(user_id),
-        "username": username,
-        "guild_name": guild_name,
-        "channel_name": channel_name,
-        "time": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    })
-    data["logs"] = logs[-150:]
-    save_admin_data(data)
+  if (!filtered.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:12px;">No servers found.</div>`;
+    return;
+  }
 
-
-# ============================================================
-# 3. DISCORD BOT INITIALIZATION
-# ============================================================
-intents = discord.Intents.default()
-intents.guilds = True
-intents.members = True
-intents.message_content = True
-intents.voice_states = True
-
-bot = commands.Bot(command_prefix="!", intents=intents)
-
-_cached_owner_ids: set[str] | None = None
-_oauth_user_cache: dict[str, tuple[float, dict]] = {}
-
-
-async def get_authorized_owner_ids() -> set[str]:
-    global _cached_owner_ids
-    if _cached_owner_ids is not None:
-        return _cached_owner_ids | EXTRA_ADMIN_IDS
-
-    ids = set(EXTRA_ADMIN_IDS)
-    try:
-        app_info = await bot.application_info()
-        if app_info.owner:
-            ids.add(str(app_info.owner.id))
-        if getattr(app_info, "team", None) and app_info.team:
-            for member in app_info.team.members:
-                ids.add(str(member.id))
-    except Exception as e:
-        print(f"[Admin] Could not fetch application_info: {e}")
-
-    _cached_owner_ids = ids
-    return ids
-
-
-async def fetch_discord_user_from_bearer(auth_header: str) -> dict | None:
-    if not auth_header or not auth_header.startswith("Bearer "):
-        return None
-    token = auth_header.split(" ", 1)[1].strip()
-    if not token:
-        return None
-
-    now = time.time()
-    cached = _oauth_user_cache.get(token)
-    if cached and (now - cached[0]) < 60:
-        return cached[1]
-
-    async with aiohttp.ClientSession() as session:
-        async with session.get(
-            "https://discord.com/api/users/@me",
-            headers={"Authorization": f"Bearer {token}"}
-        ) as resp:
-            if resp.status != 200:
-                return None
-            user_data = await resp.json()
-            _oauth_user_cache[token] = (now, user_data)
-            return user_data
-
-
-async def fetch_user_guilds_from_bearer(auth_header: str) -> list[dict] | None:
-    if not auth_header or not auth_header.startswith("Bearer "):
-        return None
-    token = auth_header.split(" ", 1)[1].strip()
-    async with aiohttp.ClientSession() as session:
-        async with session.get(
-            "https://discord.com/api/users/@me/guilds",
-            headers={"Authorization": f"Bearer {token}"}
-        ) as resp:
-            if resp.status != 200:
-                return None
-            return await resp.json()
-
-
-async def apply_saved_presence():
-    data = load_admin_data()
-    p = data.get("presence", {})
-    status_map = {
-        "online": discord.Status.online,
-        "idle": discord.Status.idle,
-        "dnd": discord.Status.dnd,
-    }
-    st = status_map.get(p.get("status", "online"), discord.Status.online)
-    act_type = p.get("activity_type", "watching")
-    act_text = p.get("activity_text", "Nirvex Embed Studio | /webhook")
-
-    activity = None
-    if act_text:
-        if act_type == "playing":
-            activity = discord.Game(name=act_text)
-        elif act_type == "listening":
-            activity = discord.Activity(type=discord.ActivityType.listening, name=act_text)
-        else:
-            activity = discord.Activity(type=discord.ActivityType.watching, name=act_text)
-
-    await bot.change_presence(status=st, activity=activity)
-
-
-# ============================================================
-# 4. WEB API & OWNER ADMIN PANEL ROUTES (AIOHTTP)
-# ============================================================
-@web.middleware
-async def cors_middleware(request: web.Request, handler):
-    if request.method == "OPTIONS":
-        resp = web.Response(status=204)
-    else:
-        try:
-            resp = await handler(request)
-        except web.HTTPException as ex:
-            resp = ex
-        except Exception as exc:
-            resp = web.json_response({"error": str(exc)}, status=500)
-
-    resp.headers["Access-Control-Allow-Origin"] = "*"
-    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
-    resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
-    return resp
-
-
-async def verify_admin_request(request: web.Request) -> dict:
-    auth = request.headers.get("Authorization", "")
-    user = await fetch_discord_user_from_bearer(auth)
-    if not user:
-        raise web.HTTPUnauthorized(
-            text=json.dumps({"error": "Invalid or expired Discord token."}),
-            content_type="application/json"
-        )
-    owner_ids = await get_authorized_owner_ids()
-    if str(user.get("id")) not in owner_ids:
-        raise web.HTTPForbidden(
-            text=json.dumps({"error": f"User ID {user.get('id')} is not in the Bot Owner whitelist."}),
-            content_type="application/json"
-        )
-    return user
-
-
-# --- Public & Studio Endpoints ---
-async def api_health(request: web.Request):
-    return web.json_response({
-        "status": "ok",
-        "bot": str(bot.user) if bot.user else "starting",
-        "guilds": len(bot.guilds),
-        "ping_ms": round(bot.latency * 1000)
-    })
-
-
-async def api_public_config(request: web.Request):
-    data = load_admin_data()
-    return web.json_response({
-        "banner": data.get("banner", {"enabled": False, "text": ""}),
-        "global_templates": data.get("global_templates", [])
-    })
-
-
-async def api_mutual_guilds(request: web.Request):
-    auth = request.headers.get("Authorization", "")
-    user = await fetch_discord_user_from_bearer(auth)
-    if not user:
-        return web.json_response({"error": "Unauthorized"}, status=401)
-
-    body = await request.json()
-    requested_ids = {str(gid) for gid in body.get("guild_ids", [])}
-    mutual = [
-        {"id": str(g.id), "name": g.name}
-        for g in bot.guilds
-        if str(g.id) in requested_ids
-    ]
-    return web.json_response({"guilds": mutual})
-
-
-async def api_guild_channels(request: web.Request):
-    auth = request.headers.get("Authorization", "")
-    user = await fetch_discord_user_from_bearer(auth)
-    if not user:
-        return web.json_response({"error": "Unauthorized"}, status=401)
-
-    guild_id = int(request.match_info["guild_id"])
-    guild = bot.get_guild(guild_id)
-    if not guild:
-        return web.json_response({"error": "Bot is not in this server"}, status=404)
-
-    channels = []
-    for ch in sorted(guild.text_channels, key=lambda c: c.position):
-        perms = ch.permissions_for(guild.me)
-        if perms.manage_webhooks and perms.view_channel:
-            channels.append({"id": str(ch.id), "name": ch.name})
-
-    return web.json_response({"channels": channels})
-
-
-async def api_channel_webhook(request: web.Request):
-    auth = request.headers.get("Authorization", "")
-    user = await fetch_discord_user_from_bearer(auth)
-    if not user:
-        return web.json_response({"error": "Unauthorized"}, status=401)
-
-    user_id = str(user["id"])
-    guild_id_str = request.match_info["guild_id"]
-    channel_id = int(request.match_info["channel_id"])
-
-    # Check Admin Blocklist
-    admin_data = load_admin_data()
-    blocked_users = {b["id"] for b in admin_data.get("blocked", {}).get("users", [])}
-    blocked_guilds = {b["id"] for b in admin_data.get("blocked", {}).get("guilds", [])}
-    if user_id in blocked_users or guild_id_str in blocked_guilds:
-        return web.json_response({"error": "Access blocked by Studio Administrator."}, status=403)
-
-    # Verify user actually has Admin / Manage Webhooks permission in this guild
-    user_guilds = await fetch_user_guilds_from_bearer(auth)
-    if user_guilds is None:
-        return web.json_response({"error": "Could not verify Discord server permissions."}, status=401)
-
-    target_g = next((g for g in user_guilds if str(g.get("id")) == guild_id_str), None)
-    if not target_g:
-        return web.json_response({"error": "You are not a member of this server."}, status=403)
-
-    perms_int = int(target_g.get("permissions", 0))
-    is_admin = target_g.get("owner") or (perms_int & 0x8) == 0x8 or (perms_int & 0x20000000) == 0x20000000
-    if not is_admin:
-        return web.json_response({"error": "Admin or Manage Webhooks permission required."}, status=403)
-
-    guild = bot.get_guild(int(guild_id_str))
-    if not guild:
-        return web.json_response({"error": "Bot is not in this server."}, status=404)
-
-    channel = guild.get_channel(channel_id)
-    if not isinstance(channel, discord.TextChannel):
-        return web.json_response({"error": "Text channel not found."}, status=404)
-
-    try:
-        webhooks = await channel.webhooks()
-        studio_wh = next((w for w in webhooks if w.name == "Nirvex Embed Studio" and w.token), None)
-        if not studio_wh:
-            studio_wh = await channel.create_webhook(name="Nirvex Embed Studio", reason=f"Synced by {user.get('username')}")
-    except discord.Forbidden:
-        return web.json_response({"error": "Bot lacks 'Manage Webhooks' permission in that channel."}, status=403)
-
-    append_audit_log(
-        user_id=user_id,
-        username=user.get("global_name") or user.get("username", "Unknown"),
-        guild_name=guild.name,
-        channel_name=channel.name
-    )
-
-    return web.json_response({
-        "webhook_url": studio_wh.url,
-        "channel_name": channel.name,
-        "guild_name": guild.name
-    })
-
-
-# --- Owner-Only Admin Panel Endpoints ---
-async def api_admin_overview(request: web.Request):
-    user = await verify_admin_request(request)
-    data = load_admin_data()
-    owner_ids = sorted(await get_authorized_owner_ids())
-
-    guilds_info = [
-        {
-            "id": str(g.id),
-            "name": g.name,
-            "member_count": g.member_count or 0,
-            "icon": str(g.icon.url) if g.icon else None
+  list.innerHTML = filtered.map(g => `
+    <div class="list-row">
+      <div class="row-left">
+        ${g.icon
+          ? `<img class="guild-icon" src="${escapeHtml(g.icon)}" alt="">`
+          : `<div class="guild-icon">${escapeHtml((g.name[0] || 'S').toUpperCase())}</div>`
         }
-        for g in sorted(bot.guilds, key=lambda x: x.member_count or 0, reverse=True)
-    ]
+        <div style="min-width:0;">
+          <div class="row-title">${escapeHtml(g.name)}</div>
+          <div class="row-sub">ID: ${escapeHtml(g.id)} • 👥 ${g.member_count} members</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-danger btn-sm" onclick="leaveGuild('${g.id}', '${escapeHtml(g.name).replaceAll("'", "\\'")}')">Leave Server</button>
+    </div>
+  `).join('');
+}
 
-    transcripts = []
-    for f in sorted(TRANSCRIPTS_DIR.glob("*.html"), key=lambda p: p.stat().st_mtime, reverse=True):
-        st = f.stat()
-        transcripts.append({
-            "name": f.name,
-            "size_kb": round(st.st_size / 1024, 1),
-            "modified": datetime.fromtimestamp(st.st_mtime, tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-        })
+async function leaveGuild(guildId, guildName) {
+  if (!confirm(`Make the bot leave "${guildName}" (${guildId})?`)) return;
+  try {
+    await adminFetch('/api/admin/leave-guild', {
+      method: 'POST',
+      body: JSON.stringify({ guild_id: guildId })
+    });
+    showToast(`Bot left ${guildName}`, 'success');
+    loadDashboard();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
 
-    avatar_url = (
-        f"https://cdn.discordapp.com/avatars/{user['id']}/{user['avatar']}.png"
-        if user.get("avatar")
-        else "https://cdn.discordapp.com/embed/avatars/0.png"
-    )
+function renderBlocked(blocked) {
+  const list = $('blockedList');
+  const rows = [
+    ...(blocked.users || []).map(x => ({ type: 'user', ...x })),
+    ...(blocked.guilds || []).map(x => ({ type: 'guild', ...x }))
+  ];
 
-    return web.json_response({
-        "admin": {
-            "id": str(user["id"]),
-            "username": user.get("global_name") or user.get("username"),
-            "avatar": avatar_url
-        },
-        "owner_ids": owner_ids,
-        "stats": {
-            "ping_ms": round(bot.latency * 1000),
-            "uptime_seconds": int(time.time() - BOT_START_TIME),
-            "guild_count": len(bot.guilds),
-            "member_count": sum(g.member_count or 0 for g in bot.guilds)
-        },
-        "presence": data.get("presence", DEFAULT_ADMIN_DATA["presence"]),
-        "banner": data.get("banner", DEFAULT_ADMIN_DATA["banner"]),
-        "global_templates": data.get("global_templates", []),
-        "blocked": data.get("blocked", {"users": [], "guilds": []}),
-        "logs": data.get("logs", []),
-        "guilds": guilds_info,
-        "transcripts": transcripts
-    })
+  if (!rows.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">No blocked users or servers.</div>`;
+    return;
+  }
 
+  list.innerHTML = rows.map(item => `
+    <div class="list-row">
+      <div class="row-left">
+        <span class="badge ${item.type === 'user' ? 'badge-user' : 'badge-guild'}">${item.type.toUpperCase()}</span>
+        <div>
+          <div class="row-title">${escapeHtml(item.id)}</div>
+          <div class="row-sub">${escapeHtml(item.reason || 'No reason')}</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="unblockId('${item.type}', '${escapeHtml(item.id)}')">Unblock</button>
+    </div>
+  `).join('');
+}
 
-async def api_admin_leave_guild(request: web.Request):
-    await verify_admin_request(request)
-    body = await request.json()
-    guild = bot.get_guild(int(body.get("guild_id", 0)))
-    if not guild:
-        return web.json_response({"error": "Guild not found"}, status=404)
-    await guild.leave()
-    return web.json_response({"ok": True})
+async function unblockId(targetType, targetId) {
+  try {
+    await adminFetch('/api/admin/block', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'remove', target_type: targetType, target_id: targetId })
+    });
+    showToast(`Unblocked ${targetId}`, 'success');
+    loadDashboard();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
 
+function renderLogs(logs) {
+  const tbody = $('logsTableBody');
+  if (!logs || !logs.length) {
+    tbody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">No webhook activity recorded yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = logs.slice().reverse().map(l => `
+    <tr>
+      <td><b>${escapeHtml(l.username || 'Unknown')}</b><br><span style="color:var(--muted);font-size:11px;">${escapeHtml(l.user_id || '')}</span></td>
+      <td>${escapeHtml(l.guild_name || '')}<br><span style="color:#8ab4ff;font-size:11px;">#${escapeHtml(l.channel_name || '')}</span></td>
+      <td style="color:var(--muted);font-size:11.5px;">${escapeHtml(l.time || '')}</td>
+    </tr>
+  `).join('');
+}
 
-async def api_admin_presence(request: web.Request):
-    await verify_admin_request(request)
-    body = await request.json()
-    data = load_admin_data()
-    data["presence"] = {
-        "status": body.get("status", "online"),
-        "activity_type": body.get("activity_type", "watching"),
-        "activity_text": body.get("activity_text", "")[:120]
+function renderGlobalTemplates(templates) {
+  const list = $('globalTemplatesList');
+  if (!templates || !templates.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">No custom global templates published yet.</div>`;
+    return;
+  }
+  list.innerHTML = templates.map(t => `
+    <div class="list-row">
+      <div class="row-left">
+        <div style="width:14px;height:14px;border-radius:4px;background:${escapeHtml(t.color || '#5865F2')};flex-shrink:0;"></div>
+        <div style="min-width:0;">
+          <div class="row-title">${escapeHtml(t.label)}</div>
+          <div class="row-sub">${escapeHtml(t.title || '')}</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-danger btn-sm" onclick="deleteGlobalTemplate('${escapeHtml(t.id)}')">Delete</button>
+    </div>
+  `).join('');
+}
+
+async function deleteGlobalTemplate(id) {
+  try {
+    await adminFetch('/api/admin/templates', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'delete', id })
+    });
+    showToast('Global template removed', 'success');
+    loadDashboard();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function renderTranscripts(files) {
+  const list = $('transcriptsList');
+  if (!files || !files.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:10px;">No ticket transcripts saved yet.</div>`;
+    return;
+  }
+  list.innerHTML = files.map(f => `
+    <div class="list-row">
+      <div class="row-left">
+        <div class="guild-icon">🎫</div>
+        <div>
+          <div class="row-title">${escapeHtml(f.name)}</div>
+          <div class="row-sub">${f.size_kb} KB • ${escapeHtml(f.modified)}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <a href="${BOT_API_BASE}/transcripts/${encodeURIComponent(f.name)}" target="_blank" class="btn btn-ghost btn-sm">Open</a>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteTranscript('${escapeHtml(f.name)}')">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function deleteTranscript(filename) {
+  if (!confirm(`Delete transcript ${filename}?`)) return;
+  try {
+    await adminFetch(`/api/admin/transcripts/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+    showToast('Transcript deleted', 'success');
+    loadDashboard();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function loadDashboard() {
+  if (!discordAccessToken) {
+    renderGate(
+      '🔑',
+      'Discord Login Required',
+      'Login with your Discord Owner account first so we can verify your admin access.',
+      `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>
+       <a class="btn btn-ghost" href="./index.html">Go to Studio</a>`
+    );
+    return;
+  }
+
+  try {
+    const data = await adminFetch('/api/admin/overview');
+
+    $('gateView').style.display = 'none';
+    $('dashboardView').style.display = 'block';
+    $('refreshAllBtn').style.display = 'inline-flex';
+
+    // Admin Pill
+    $('adminPill').style.display = 'flex';
+    $('adminName').textContent = data.admin.username;
+    $('adminAvatar').src = data.admin.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png';
+
+    // Stats
+    $('statPing').textContent = `${data.stats.ping_ms} ms`;
+    $('statUptime').textContent = `Uptime: ${formatUptime(data.stats.uptime_seconds)}`;
+    $('statGuilds').textContent = data.stats.guild_count;
+    $('statMembers').textContent = `${data.stats.member_count.toLocaleString()} Total Members`;
+    $('statLogs').textContent = (data.logs || []).length;
+    const blockedTotal = (data.blocked?.users?.length || 0) + (data.blocked?.guilds?.length || 0);
+    $('statBlocked').textContent = `${blockedTotal} Blocked IDs`;
+    $('statTranscripts').textContent = (data.transcripts || []).length;
+    $('tabGuildCount').textContent = data.stats.guild_count;
+    $('ownerIdsDisplay').textContent = (data.owner_ids || []).join(', ');
+
+    // Presence
+    if (data.presence) {
+      $('presenceStatus').value = data.presence.status || 'online';
+      $('presenceType').value = data.presence.activity_type || 'watching';
+      $('presenceText').value = data.presence.activity_text || '';
     }
-    save_admin_data(data)
-    await apply_saved_presence()
-    return web.json_response({"ok": True})
 
-
-async def api_admin_sync_commands(request: web.Request):
-    await verify_admin_request(request)
-    synced = await bot.tree.sync()
-    return web.json_response({"ok": True, "synced_count": len(synced)})
-
-
-async def api_admin_banner(request: web.Request):
-    await verify_admin_request(request)
-    body = await request.json()
-    data = load_admin_data()
-    data["banner"] = {
-        "enabled": bool(body.get("enabled", False)),
-        "text": str(body.get("text", ""))[:240]
+    // Banner
+    if (data.banner) {
+      $('bannerEnabled').value = String(Boolean(data.banner.enabled));
+      $('bannerText').value = data.banner.text || '';
     }
-    save_admin_data(data)
-    return web.json_response({"ok": True})
 
-
-async def api_admin_templates(request: web.Request):
-    await verify_admin_request(request)
-    body = await request.json()
-    action = body.get("action")
-    data = load_admin_data()
-    templates = data.setdefault("global_templates", [])
-
-    if action == "add":
-        templates.append({
-            "id": f"gtpl_{int(time.time() * 1000)}",
-            "label": str(body.get("label", "Template"))[:32],
-            "title": str(body.get("title", ""))[:256],
-            "description": str(body.get("description", ""))[:2000],
-            "color": str(body.get("color", "#5865F2"))[:16]
-        })
-    elif action == "delete":
-        tid = body.get("id")
-        data["global_templates"] = [t for t in templates if t.get("id") != tid]
-
-    save_admin_data(data)
-    return web.json_response({"ok": True})
-
-
-async def api_admin_block(request: web.Request):
-    await verify_admin_request(request)
-    body = await request.json()
-    action = body.get("action")
-    target_type = "guilds" if body.get("target_type") == "guild" else "users"
-    target_id = str(body.get("target_id", "")).strip()
-    reason = str(body.get("reason", ""))[:120]
-
-    data = load_admin_data()
-    blocked = data.setdefault("blocked", {"users": [], "guilds": []})
-    entries = blocked.setdefault(target_type, [])
-
-    if action == "add" and target_id:
-        if not any(x["id"] == target_id for x in entries):
-            entries.append({"id": target_id, "reason": reason})
-    elif action == "remove":
-        blocked[target_type] = [x for x in entries if x["id"] != target_id]
-
-    save_admin_data(data)
-    return web.json_response({"ok": True})
-
-
-async def api_admin_logs_clear(request: web.Request):
-    await verify_admin_request(request)
-    data = load_admin_data()
-    data["logs"] = []
-    save_admin_data(data)
-    return web.json_response({"ok": True})
-
-
-async def api_admin_delete_transcript(request: web.Request):
-    await verify_admin_request(request)
-    filename = Path(request.match_info["filename"]).name
-    target = TRANSCRIPTS_DIR / filename
-    if target.exists() and target.suffix == ".html":
-        target.unlink()
-    return web.json_response({"ok": True})
-
-
-async def start_web_server():
-    app = web.Application(middlewares=[cors_middleware])
-    app.router.add_get("/api/health", api_health)
-    app.router.add_get("/api/public-config", api_public_config)
-    app.router.add_post("/api/mutual-guilds", api_mutual_guilds)
-    app.router.add_get("/api/guilds/{guild_id}/channels", api_guild_channels)
-    app.router.add_post("/api/guilds/{guild_id}/channels/{channel_id}/webhook", api_channel_webhook)
-
-    # Admin Panel Endpoints
-    app.router.add_get("/api/admin/overview", api_admin_overview)
-    app.router.add_post("/api/admin/leave-guild", api_admin_leave_guild)
-    app.router.add_post("/api/admin/presence", api_admin_presence)
-    app.router.add_post("/api/admin/sync-commands", api_admin_sync_commands)
-    app.router.add_post("/api/admin/banner", api_admin_banner)
-    app.router.add_post("/api/admin/templates", api_admin_templates)
-    app.router.add_post("/api/admin/block", api_admin_block)
-    app.router.add_post("/api/admin/logs/clear", api_admin_logs_clear)
-    app.router.add_delete("/api/admin/transcripts/{filename}", api_admin_delete_transcript)
-
-    app.router.add_static("/transcripts/", path=str(TRANSCRIPTS_DIR), name="transcripts")
-
-    runner = web.AppRunner(app)
-    await runner.setup()
-    site = web.TCPSite(runner, "0.0.0.0", SERVER_PORT)
-    await site.start()
-    print(f"[Web API] Running on http://0.0.0.0:{SERVER_PORT}")
-
-
-# ============================================================
-# 5. SLASH COMMANDS (WEBHOOK, TICKETS, MUSIC, UTILS, MOD)
-# ============================================================
-@bot.tree.command(name="webhook", description="Get or create a synced Webhook Studio link for this channel")
-@app_commands.checks.has_permissions(manage_webhooks=True)
-async def cmd_webhook(interaction: discord.Interaction):
-    await interaction.response.defer(ephemeral=True)
-    if not isinstance(interaction.channel, discord.TextChannel):
-        return await interaction.followup.send("Use this inside a text channel.", ephemeral=True)
-
-    webhooks = await interaction.channel.webhooks()
-    wh = next((w for w in webhooks if w.name == "Nirvex Embed Studio" and w.token), None)
-    if not wh:
-        wh = await interaction.channel.create_webhook(name="Nirvex Embed Studio")
-
-    link = f"{STUDIO_URL}/?webhook={wh.url}"
-    embed = discord.Embed(
-        title="✨ Nirvex Embed Studio Ready",
-        description=f"Click below to open the visual embed editor pre-connected to {interaction.channel.mention}:\n\n[**Open Webhook Studio →**]({link})",
-        color=0x5865F2
-    )
-    await interaction.followup.send(embed=embed, ephemeral=True)
-
-
-# --- Ticket System with HTML Transcripts ---
-class TicketCloseView(discord.ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-
-    @discord.ui.button(label="Close & Save Transcript", style=discord.ButtonStyle.danger, custom_id="nx_ticket_close", emoji="🔒")
-    async def close_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-        channel = interaction.channel
-        if not isinstance(channel, discord.TextChannel):
-            return
-
-        messages = [m async for m in channel.history(limit=300, oldest_first=True)]
-        rows = []
-        for m in messages:
-            ts = m.created_at.strftime("%Y-%m-%d %H:%M UTC")
-            content = html.escape(m.content or "[Embed / Attachment]")
-            author = html.escape(str(m.author))
-            rows.append(f"<div class='msg'><span class='ts'>[{ts}]</span> <b>{author}:</b> {content}</div>")
-
-        filename = f"ticket-{channel.name}-{int(time.time())}.html"
-        doc = (
-            "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Transcript</title>"
-            "<style>body{background:#0b1120;color:#eef3fb;font-family:sans-serif;padding:24px;}"
-            ".msg{padding:8px 12px;border-bottom:1px solid #1e293b;}.ts{color:#94a3b8;font-size:12px;}</style>"
-            f"</head><body><h2>Ticket Transcript: #{html.escape(channel.name)}</h2>{''.join(rows)}</body></html>"
-        )
-        (TRANSCRIPTS_DIR / filename).write_text(doc, encoding="utf-8")
-        await channel.send(f"🔒 Ticket closing in 5 seconds. Transcript saved: `{filename}`")
-        await asyncio.sleep(5)
-        await channel.delete(reason="Ticket closed with transcript")
-
-
-class TicketOpenView(discord.ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-
-    @discord.ui.button(label="Create Support Ticket", style=discord.ButtonStyle.primary, custom_id="nx_ticket_open", emoji="🎫")
-    async def create_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer(ephemeral=True)
-        guild = interaction.guild
-        if not guild:
-            return
-        overwrites = {
-            guild.default_role: discord.PermissionOverwrite(view_channel=False),
-            interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True),
-            guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True, manage_channels=True)
-        }
-        ch = await guild.create_text_channel(
-            name=f"ticket-{interaction.user.name[:16]}",
-            overwrites=overwrites,
-            reason=f"Ticket created by {interaction.user}"
-        )
-        embed = discord.Embed(
-            title="🎫 Support Ticket Opened",
-            description=f"Hello {interaction.user.mention}, describe your issue here. Staff will assist you shortly.",
-            color=0x00E676
-        )
-        await ch.send(embed=embed, view=TicketCloseView())
-        await interaction.followup.send(f"✅ Ticket created: {ch.mention}", ephemeral=True)
-
-
-@bot.tree.command(name="ticket-setup", description="Post a support ticket panel in this channel")
-@app_commands.checks.has_permissions(administrator=True)
-async def cmd_ticket_setup(interaction: discord.Interaction):
-    embed = discord.Embed(
-        title="🎫 Nirvex Support Desk",
-        description="Need help or have a query? Click the button below to open a private support ticket.",
-        color=0x5865F2
-    )
-    await interaction.channel.send(embed=embed, view=TicketOpenView())
-    await interaction.response.send_message("✅ Ticket panel posted!", ephemeral=True)
-
-
-# --- Music Player ---
-music_queues: dict[int, list[dict]] = {}
-
-
-def get_ytdl_opts():
-    opts = {
-        "format": "bestaudio/best",
-        "noplaylist": True,
-        "quiet": True,
-        "default_search": "ytsearch"
+    cachedGuilds = data.guilds || [];
+    renderServers($('serverSearch').value);
+    renderBlocked(data.blocked || { users: [], guilds: [] });
+    renderLogs(data.logs || []);
+    renderGlobalTemplates(data.global_templates || []);
+    renderTranscripts(data.transcripts || []);
+  } catch (err) {
+    if (err.status === 401) {
+      localStorage.removeItem('nirvex_discord_token');
+      discordAccessToken = null;
+      renderGate(
+        '⏳',
+        'Session Expired',
+        'Your Discord login session expired. Please login again to access the Admin Panel.',
+        `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>`
+      );
+    } else if (err.status === 403) {
+      renderGate(
+        '⛔',
+        'Access Denied — Owner Only',
+        err.message || 'Your Discord account is not authorized to view this Admin Control Center.',
+        `<a class="btn btn-primary" href="./index.html">Return to Webhook Studio</a>`
+      );
+    } else {
+      renderGate(
+        '⚠️',
+        'Bot API Unreachable',
+        `Could not connect to the bot backend (${err.message}). Make sure your bot is running on Pterodactyl.`,
+        `<button type="button" class="btn btn-primary" onclick="loadDashboard()">Retry Connection</button>
+         <a class="btn btn-ghost" href="./index.html">Back to Studio</a>`
+      );
     }
-    if COOKIES_FILE.exists():
-        opts["cookiefile"] = str(COOKIES_FILE)
-    return opts
+  }
+}
 
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    $(btn.dataset.tab).classList.add('active');
+  });
+});
 
-async def play_next_in_queue(guild: discord.Guild):
-    vc = guild.voice_client
-    if not vc or not vc.is_connected():
-        return
-    q = music_queues.get(guild.id, [])
-    if not q:
-        return
-    track = q.pop(0)
-    source = discord.FFmpegPCMAudio(
-        track["url"],
-        before_options="-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5",
-        options="-vn"
-    )
-    vc.play(source, after=lambda _: asyncio.run_coroutine_threadsafe(play_next_in_queue(guild), bot.loop))
+$('serverSearch').addEventListener('input', e => renderServers(e.target.value));
+$('refreshAllBtn').addEventListener('click', () => {
+  showToast('Refreshing dashboard...', 'info');
+  loadDashboard();
+});
 
+$('savePresenceBtn').addEventListener('click', async () => {
+  try {
+    await adminFetch('/api/admin/presence', {
+      method: 'POST',
+      body: JSON.stringify({
+        status: $('presenceStatus').value,
+        activity_type: $('presenceType').value,
+        activity_text: $('presenceText').value.trim()
+      })
+    });
+    showToast('Bot presence updated live!', 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+});
 
-@bot.tree.command(name="play", description="Play audio from YouTube URL or search query")
-async def cmd_play(interaction: discord.Interaction, query: str):
-    if not yt_dlp:
-        return await interaction.response.send_message("⚠️ `yt-dlp` is not installed on the server.", ephemeral=True)
-    if not interaction.user.voice or not interaction.user.voice.channel:
-        return await interaction.response.send_message("Join a voice channel first!", ephemeral=True)
+$('syncCommandsBtn').addEventListener('click', async () => {
+  try {
+    const res = await adminFetch('/api/admin/sync-commands', { method: 'POST' });
+    showToast(`Synced ${res.synced_count} slash commands!`, 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+});
 
-    await interaction.response.defer()
-    vc = interaction.guild.voice_client
-    if not vc:
-        vc = await interaction.user.voice.channel.connect()
+async function clearAllLogs() {
+  if (!confirm('Clear all webhook audit logs?')) return;
+  try {
+    await adminFetch('/api/admin/logs/clear', { method: 'POST' });
+    showToast('Audit logs cleared', 'success');
+    loadDashboard();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+$('clearLogsBtn').addEventListener('click', clearAllLogs);
+$('clearLogsQuickBtn').addEventListener('click', clearAllLogs);
 
-    loop = asyncio.get_running_loop()
-    with yt_dlp.YoutubeDL(get_ytdl_opts()) as ydl:
-        info = await loop.run_in_executor(None, lambda: ydl.extract_info(query, download=False))
-        if "entries" in info:
-            info = info["entries"][0]
+$('addBlockBtn').addEventListener('click', async () => {
+  const targetId = $('blockTargetId').value.trim();
+  if (!targetId) return showToast('Enter a valid Discord ID', 'error');
+  try {
+    await adminFetch('/api/admin/block', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'add',
+        target_type: $('blockType').value,
+        target_id: targetId,
+        reason: $('blockReason').value.trim()
+      })
+    });
+    $('blockTargetId').value = '';
+    $('blockReason').value = '';
+    showToast(`Blocked ${targetId}`, 'success');
+    loadDashboard();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+});
 
-    track = {"title": info.get("title", "Unknown"), "url": info["url"]}
-    music_queues.setdefault(interaction.guild.id, []).append(track)
+$('saveBannerBtn').addEventListener('click', async () => {
+  try {
+    await adminFetch('/api/admin/banner', {
+      method: 'POST',
+      body: JSON.stringify({
+        enabled: $('bannerEnabled').value === 'true',
+        text: $('bannerText').value.trim()
+      })
+    });
+    showToast('Global banner settings saved!', 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+});
 
-    if not vc.is_playing():
-        await play_next_in_queue(interaction.guild)
-        await interaction.followup.send(f"🎶 Now playing: **{track['title']}**")
-    else:
-        await interaction.followup.send(f"➕ Added to queue: **{track['title']}**")
+$('addGlobalTplBtn').addEventListener('click', async () => {
+  const label = $('tplName').value.trim();
+  const title = $('tplTitle').value.trim();
+  const description = $('tplDesc').value.trim();
+  if (!label || (!title && !description)) {
+    return showToast('Template name and title/description required', 'error');
+  }
+  try {
+    await adminFetch('/api/admin/templates', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'add',
+        label,
+        title,
+        description,
+        color: $('tplColor').value
+      })
+    });
+    $('tplName').value = '';
+    $('tplTitle').value = '';
+    $('tplDesc').value = '';
+    showToast(`Published global template "${label}"`, 'success');
+    loadDashboard();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+});
 
-
-@bot.tree.command(name="skip", description="Skip the current track")
-async def cmd_skip(interaction: discord.Interaction):
-    vc = interaction.guild.voice_client
-    if vc and vc.is_playing():
-        vc.stop()
-        await interaction.response.send_message("⏭️ Skipped track.")
-    else:
-        await interaction.response.send_message("Nothing is playing.", ephemeral=True)
-
-
-@bot.tree.command(name="stop", description="Stop music and disconnect")
-async def cmd_stop(interaction: discord.Interaction):
-    music_queues[interaction.guild.id] = []
-    vc = interaction.guild.voice_client
-    if vc:
-        await vc.disconnect()
-    await interaction.response.send_message("⏹️ Stopped and disconnected.")
-
-
-# --- Utilities & Moderation ---
-@bot.tree.command(name="instagram", description="Extract HD video link from an Instagram Reel/Post")
-async def cmd_instagram(interaction: discord.Interaction, url: str):
-    if not yt_dlp:
-        return await interaction.response.send_message("⚠️ `yt-dlp` not installed.", ephemeral=True)
-    await interaction.response.defer()
-    try:
-        loop = asyncio.get_running_loop()
-        opts = {"format": "best", "quiet": True}
-        if COOKIES_FILE.exists():
-            opts["cookiefile"] = str(COOKIES_FILE)
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = await loop.run_in_executor(None, lambda: ydl.extract_info(url, download=False))
-        video_url = info.get("url")
-        embed = discord.Embed(title=info.get("title", "Instagram Reel")[:200], color=0xFF3B7F)
-        if info.get("thumbnail"):
-            embed.set_thumbnail(url=info["thumbnail"])
-        embed.add_field(name="Direct HD Video", value=f"[Download / Open MP4]({video_url})")
-        await interaction.followup.send(embed=embed)
-    except Exception as e:
-        await interaction.followup.send(f"❌ Extraction failed: `{e}`")
-
-
-@bot.tree.command(name="convert", description="Convert an image attachment to PNG, JPG, WEBP, or ICO")
-@app_commands.choices(fmt=[
-    app_commands.Choice(name="PNG", value="PNG"),
-    app_commands.Choice(name="JPEG", value="JPEG"),
-    app_commands.Choice(name="WEBP", value="WEBP"),
-    app_commands.Choice(name="ICO", value="ICO"),
-])
-async def cmd_convert(interaction: discord.Interaction, image: discord.Attachment, fmt: str):
-    if not Image:
-        return await interaction.response.send_message("⚠️ Pillow is not installed.", ephemeral=True)
-    await interaction.response.defer()
-    raw = await image.read()
-    im = Image.open(io.BytesIO(raw))
-    if fmt in ("JPEG", "ICO") and im.mode in ("RGBA", "P"):
-        im = im.convert("RGB")
-    buf = io.BytesIO()
-    im.save(buf, format=fmt)
-    buf.seek(0)
-    await interaction.followup.send(file=discord.File(buf, filename=f"converted.{fmt.lower()}"))
-
-
-@bot.tree.command(name="steal", description="Add a custom emoji from another server to this server")
-@app_commands.checks.has_permissions(manage_emojis=True)
-async def cmd_steal(interaction: discord.Interaction, emoji: str, name: str | None = None):
-    match = re.match(r"<(a?):(\w+):(\d+)>", emoji.strip())
-    if not match:
-        return await interaction.response.send_message("Provide a valid custom Discord emoji.", ephemeral=True)
-    animated, orig_name, emoji_id = match.groups()
-    ext = "gif" if animated else "png"
-    url = f"https://cdn.discordapp.com/emojis/{emoji_id}.{ext}"
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as resp:
-            img_bytes = await resp.read()
-    created = await interaction.guild.create_custom_emoji(name=name or orig_name, image=img_bytes)
-    await interaction.response.send_message(f"✅ Added emoji {created} (`:{created.name}:`)")
-
-
-@bot.tree.command(name="giveaway", description="Start a quick reaction giveaway")
-@app_commands.checks.has_permissions(manage_guild=True)
-async def cmd_giveaway(interaction: discord.Interaction, prize: str, seconds: int = 60):
-    embed = discord.Embed(
-        title="🎉 GIVEAWAY!",
-        description=f"**Prize:** {prize}\nReact with 🎉 to enter!\nEnds in **{seconds}s**.",
-        color=0x00E676
-    )
-    await interaction.response.send_message(embed=embed)
-    msg = await interaction.original_response()
-    await msg.add_reaction("🎉")
-    await asyncio.sleep(max(5, seconds))
-    msg = await interaction.channel.fetch_message(msg.id)
-    reaction = next((r for r in msg.reactions if str(r.emoji) == "🎉"), None)
-    users = [u async for u in reaction.users() if not u.bot] if reaction else []
-    if not users:
-        return await interaction.channel.send(f"No valid entries for **{prize}**.")
-    import random
-    winner = random.choice(users)
-    await interaction.channel.send(f"🏆 Congratulations {winner.mention}! You won **{prize}**!")
-
-
-@bot.tree.command(name="clear", description="Bulk delete messages in this channel")
-@app_commands.checks.has_permissions(manage_messages=True)
-async def cmd_clear(interaction: discord.Interaction, amount: app_commands.Range[int, 1, 100]):
-    await interaction.response.defer(ephemeral=True)
-    deleted = await interaction.channel.purge(limit=amount)
-    await interaction.followup.send(f"🧹 Deleted {len(deleted)} messages.", ephemeral=True)
-
-
-@bot.tree.command(name="kick", description="Kick a member from the server")
-@app_commands.checks.has_permissions(kick_members=True)
-async def cmd_kick(interaction: discord.Interaction, member: discord.Member, reason: str = "No reason provided"):
-    await member.kick(reason=reason)
-    await interaction.response.send_message(f"👢 Kicked **{member}** ({reason})")
-
-
-@bot.tree.command(name="ban", description="Ban a member from the server")
-@app_commands.checks.has_permissions(ban_members=True)
-async def cmd_ban(interaction: discord.Interaction, member: discord.Member, reason: str = "No reason provided"):
-    await member.ban(reason=reason)
-    await interaction.response.send_message(f"🔨 Banned **{member}** ({reason})")
-
-
-# ============================================================
-# 6. BOT LIFECYCLE & STARTUP
-# ============================================================
-@bot.event
-async def setup_hook():
-    bot.add_view(TicketOpenView())
-    bot.add_view(TicketCloseView())
-    bot.loop.create_task(start_web_server())
-    await bot.tree.sync()
-
-
-@bot.event
-async def on_ready():
-    owners = await get_authorized_owner_ids()
-    await apply_saved_presence()
-    print(f"[Bot] Logged in as {bot.user} ({bot.user.id})")
-    print(f"[Admin] Authorized Owner IDs: {', '.join(owners) if owners else 'None detected'}")
-
-
-if __name__ == "__main__":
-    if not DISCORD_TOKEN:
-        raise RuntimeError("Missing DISCORD_TOKEN or BOT_TOKEN in .env file.")
-    bot.run(DISCORD_TOKEN)
+window.addEventListener('DOMContentLoaded', loadDashboard);
+</script>
+</body>
+</html>
