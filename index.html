@@ -22,6 +22,7 @@
     background:linear-gradient(135deg,#0a0f1c 0%, #121b2d 100%);
     color:#e8eef7;
     -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
   }
 
   header{
@@ -53,6 +54,7 @@
     background:rgba(0,230,118,0.12);
     border:1px solid rgba(0,230,118,0.3);
     width:fit-content;
+    max-width:100%;
   }
 
   /* Discord Auth & Server Bar */
@@ -77,6 +79,7 @@
     justify-content:space-between;
     gap:12px;
     width:100%;
+    min-width:0;
   }
   .discord-login-btn{
     background:#5865F2;
@@ -90,6 +93,7 @@
     cursor:pointer;
     display:inline-flex;
     align-items:center;
+    justify-content:center;
     gap:8px;
     transition:all 0.2s ease;
     box-shadow:0 4px 14px rgba(88,101,242,0.4);
@@ -106,30 +110,48 @@
     padding:6px 12px;
     border-radius:999px;
     border:1px solid rgba(255,255,255,0.08);
+    flex-shrink:0;
+    max-width:100%;
   }
   .user-pill img{
     width:28px;
     height:28px;
     border-radius:50%;
+    flex-shrink:0;
   }
   .server-picker-group{
     display:flex;
     flex-wrap:wrap;
     align-items:center;
     gap:10px;
-    flex:1;
+    flex:1 1 auto;
+    min-width:0;
     justify-content:flex-end;
   }
   select{
-    padding:9px 12px;
+    padding:9px 30px 9px 12px;
     border-radius:9px;
-    background:#161f33;
+    background-color:#161f33;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a6b1c0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 10px center;
+    -webkit-appearance:none;
+    appearance:none;
     border:1px solid rgba(255,255,255,0.14);
     color:#fff;
     font-size:13px;
     outline:none;
-    min-width:190px;
+    width:220px;
+    max-width:220px;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
     cursor:pointer;
+  }
+  select:disabled{
+    opacity:0.6;
+    cursor:not-allowed;
   }
   select:focus{
     border-color:var(--accent-start);
@@ -138,11 +160,12 @@
     background:rgba(255,45,85,0.15);
     color:#ff6b8b;
     border:1px solid rgba(255,45,85,0.3);
-    padding:8px 12px;
+    padding:9px 14px;
     border-radius:8px;
     font-size:12px;
     font-weight:600;
     cursor:pointer;
+    flex-shrink:0;
   }
   .btn-logout:hover{
     background:rgba(255,45,85,0.28);
@@ -221,6 +244,7 @@
     backdrop-filter:blur(10px);
     box-shadow:0 4px 30px rgba(0,0,0,0.4);
     padding:20px;
+    min-width:0;
   }
 
   .preview-title{
@@ -237,6 +261,7 @@
     min-height:360px;
     border:1px solid rgba(255,255,255,0.04);
     overflow-y:auto;
+    word-break:break-word;
   }
   .webhook-head{
     display:flex;
@@ -398,8 +423,50 @@
 
   @media (max-width:980px){
     .wrap{flex-direction:column;}
+    .preview-card, .form-card{flex:1 1 100% !important; width:100%;}
     .tpl-save{margin-left:0;}
     .server-picker-group{justify-content:flex-start;}
+  }
+
+  @media (max-width:640px){
+    header{padding:18px 12px 8px;}
+    header h1{font-size:24px;}
+    header p{font-size:13px;}
+    .auth-bar, .templates-bar{padding:0 12px;}
+    .auth-box{padding:12px;}
+    #authLoggedOut{width:100%;}
+    .discord-login-btn{width:100%;}
+    #authLoggedIn{
+      flex-direction:column;
+      align-items:stretch !important;
+      gap:10px;
+    }
+    .user-pill{
+      width:100%;
+      border-radius:10px;
+    }
+    .server-picker-group{
+      width:100%;
+      flex-direction:column;
+      align-items:stretch;
+      gap:8px;
+    }
+    select{
+      width:100%;
+      max-width:100%;
+      min-width:0;
+      padding:10px 32px 10px 12px;
+      font-size:14px;
+    }
+    .btn-logout{
+      width:100%;
+      padding:10px 12px;
+      text-align:center;
+    }
+    .wrap{padding:14px 12px; gap:16px;}
+    .preview-card, .form-card{padding:14px;}
+    .discord-window{min-height:240px; padding:12px;}
+    .tpl-save{width:100%; text-align:center;}
   }
 </style>
 </head>
@@ -425,8 +492,8 @@
       <div id="authLoggedIn" style="display:none;width:100%;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
         <div class="user-pill">
           <img id="discordUserAvatar" src="" alt="avatar">
-          <div>
-            <div id="discordUserName" style="font-size:13px;font-weight:700;">User</div>
+          <div style="min-width:0;">
+            <div id="discordUserName" style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">User</div>
             <div id="discordServerCount" style="font-size:11px;color:#00e676;">0 Manageable Servers</div>
           </div>
         </div>
@@ -504,16 +571,17 @@
 
 <script>
 // ============================================================
-// CONFIGURATION
+// CONFIGURATION & AUTO-HTTPS TUNNEL RESOLVER
 // ============================================================
 const DISCORD_CLIENT_ID = "1392734895515631616";
 const REDIRECT_URI = window.location.origin + window.location.pathname;
-const BOT_API_BASE = "http://rice.spinex.cloud:19206";
+let BOT_API_BASE = localStorage.getItem('nirvex_bot_api_base') || "http://rice.spinex.cloud:19206";
 
 const defaultEmbed = () => ({title:"",description:"",color:"#5865F2",image:"",footerText:"",footerIcon:""});
 let embeds=[defaultEmbed()];
 const $=id=>document.getElementById(id);
 function escapeHtml(s=''){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
+function truncateLabel(str='', max=34){return str.length > max ? str.slice(0, max - 1) + '…' : str;}
 
 // ============================================================
 // DISCORD OAUTH2 LOGIN & MANAGEABLE SERVERS / CHANNELS
@@ -614,11 +682,12 @@ async function initDiscordSession() {
         throw new Error("API status " + botCheckRes.status);
       }
     } catch (apiErr) {
-      // Allow selecting any admin server when HTTPS->HTTP browser security blocks direct API check
       manageableGuilds = adminGuilds.map(g => ({ id: g.id, name: g.name, bot_present: true }));
       $('discordServerCount').textContent = `${adminGuilds.length} Admin Server(s)`;
-      if (window.location.protocol === 'https:') {
-        setStatus("Note: Browser blocks HTTP Bot API on HTTPS pages (enable Insecure Content for this site in browser settings to load channels).", true);
+      if (BOT_API_BASE.startsWith('https://')) {
+        setStatus("Bot HTTPS tunnel expired or offline — run /webhook in Discord to sync the latest live link.", true);
+      } else {
+        setStatus("Run /webhook in Discord once to auto-connect the free HTTPS Bot API tunnel.", true);
       }
     }
 
@@ -630,9 +699,11 @@ async function initDiscordSession() {
     manageableGuilds.forEach(g => {
       const opt = document.createElement('option');
       opt.value = g.id;
-      opt.textContent = apiConnected
-        ? (g.bot_present ? `🟢 ${g.name}` : `⚪ ${g.name} (Add Bot to Server)`)
+      const fullLabel = apiConnected
+        ? (g.bot_present ? `🟢 ${g.name}` : `⚪ ${g.name} (No Bot)`)
         : `🔹 ${g.name}`;
+      opt.textContent = truncateLabel(fullLabel, 34);
+      opt.title = fullLabel;
       opt.disabled = apiConnected ? !g.bot_present : false;
       guildSelect.appendChild(opt);
     });
@@ -665,13 +736,15 @@ $('guildSelect').addEventListener('change', async (e) => {
     (data.channels || []).forEach(ch => {
       const opt = document.createElement('option');
       opt.value = ch.id;
-      opt.textContent = `# ${ch.name}`;
+      const fullCh = `# ${ch.name}`;
+      opt.textContent = truncateLabel(fullCh, 34);
+      opt.title = fullCh;
       channelSelect.appendChild(opt);
     });
     channelSelect.disabled = false;
   } catch (err) {
     channelSelect.innerHTML = '<option value="">Error loading channels</option>';
-    setStatus("Failed to load channels: browser blocked HTTP request on HTTPS page (allow Insecure Content in site settings).", true);
+    setStatus("Could not load channels — run /webhook in Discord to refresh the live HTTPS tunnel URL.", true);
   }
 });
 
@@ -977,7 +1050,7 @@ renderEmbedEditors();
 updatePreview();
 
 // ============================================================
-// AUTO-SYNC WEBHOOK & TEMPLATE FROM BOT LINK (?webhook=...&template=...)
+// AUTO-SYNC WEBHOOK, TEMPLATE & HTTPS API FROM BOT LINK
 // ============================================================
 async function syncWebhookFromUrl(rawUrl) {
   if (!rawUrl || !rawUrl.includes('discord.com/api/webhooks/')) return;
@@ -1005,6 +1078,15 @@ window.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
   const incomingWebhook = params.get('webhook');
   const incomingTemplate = params.get('template');
+  const incomingApi = params.get('api');
+
+  if (incomingApi) {
+    const cleanApi = incomingApi.trim().replace(/\/+$/, '');
+    if (cleanApi.startsWith('http://') || cleanApi.startsWith('https://')) {
+      BOT_API_BASE = cleanApi;
+      localStorage.setItem('nirvex_bot_api_base', cleanApi);
+    }
+  }
 
   if (incomingTemplate && BUILTIN_TEMPLATES[incomingTemplate]) {
     applyTemplate(incomingTemplate);
@@ -1012,7 +1094,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (incomingWebhook) {
     syncWebhookFromUrl(incomingWebhook);
   }
-  if (incomingWebhook || incomingTemplate) {
+  if (incomingWebhook || incomingTemplate || incomingApi) {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 
