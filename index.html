@@ -62,6 +62,8 @@
     max-width:1200px;
     margin:8px auto 0;
     padding:0 20px;
+    position:relative;
+    z-index:50;
   }
   .auth-box{
     background:var(--card);
@@ -128,34 +130,109 @@
     min-width:0;
     justify-content:flex-end;
   }
-  select{
-    padding:9px 30px 9px 12px;
+
+  /* Custom Non-Stretching Dropdown */
+  .custom-select{
+    position:relative;
+    width:225px;
+    max-width:225px;
+    min-width:0;
+  }
+  .custom-select-trigger{
+    width:100%;
+    padding:9px 32px 9px 12px;
     border-radius:9px;
-    background-color:#161f33;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a6b1c0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat:no-repeat;
-    background-position:right 10px center;
-    -webkit-appearance:none;
-    appearance:none;
+    background:#161f33;
     border:1px solid rgba(255,255,255,0.14);
     color:#fff;
     font-size:13px;
-    outline:none;
-    width:220px;
-    max-width:220px;
-    min-width:0;
+    text-align:left;
+    cursor:pointer;
+    position:relative;
     overflow:hidden;
     text-overflow:ellipsis;
     white-space:nowrap;
-    cursor:pointer;
+    transition:border-color 0.2s ease;
+    font-family:inherit;
   }
-  select:disabled{
-    opacity:0.6;
-    cursor:not-allowed;
+  .custom-select-trigger::after{
+    content:"";
+    position:absolute;
+    right:11px;
+    top:50%;
+    width:12px;
+    height:12px;
+    transform:translateY(-50%);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a6b1c0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:center;
+    transition:transform 0.2s ease;
+    pointer-events:none;
   }
-  select:focus{
+  .custom-select.open .custom-select-trigger{
     border-color:var(--accent-start);
   }
+  .custom-select.open .custom-select-trigger::after{
+    transform:translateY(-50%) rotate(180deg);
+  }
+  .custom-select.disabled .custom-select-trigger{
+    opacity:0.55;
+    cursor:not-allowed;
+  }
+  .custom-select-menu{
+    display:none;
+    position:absolute;
+    top:calc(100% + 6px);
+    left:0;
+    width:100%;
+    max-width:100%;
+    max-height:240px;
+    overflow-y:auto;
+    overflow-x:hidden;
+    background:#131b2e;
+    border:1px solid rgba(90,141,238,0.45);
+    border-radius:10px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.65);
+    z-index:999;
+    padding:4px;
+  }
+  .custom-select.open .custom-select-menu{
+    display:block;
+  }
+  .custom-option{
+    width:100%;
+    padding:9px 10px;
+    border-radius:7px;
+    font-size:13px;
+    color:#e8eef7;
+    cursor:pointer;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    transition:background 0.15s ease;
+  }
+  .custom-option:hover:not(.disabled){
+    background:rgba(88,101,242,0.35);
+    color:#fff;
+  }
+  .custom-option.selected{
+    background:linear-gradient(90deg,rgba(90,141,238,0.35),rgba(164,92,247,0.35));
+    font-weight:600;
+    color:#fff;
+  }
+  .custom-option.disabled{
+    color:#778399;
+    cursor:not-allowed;
+    opacity:0.7;
+  }
+  .custom-select-menu::-webkit-scrollbar{
+    width:6px;
+  }
+  .custom-select-menu::-webkit-scrollbar-thumb{
+    background:rgba(255,255,255,0.18);
+    border-radius:999px;
+  }
+
   .btn-logout{
     background:rgba(255,45,85,0.15);
     color:#ff6b8b;
@@ -451,10 +528,12 @@
       align-items:stretch;
       gap:8px;
     }
-    select{
+    .custom-select{
       width:100%;
       max-width:100%;
       min-width:0;
+    }
+    .custom-select-trigger{
       padding:10px 32px 10px 12px;
       font-size:14px;
     }
@@ -499,12 +578,16 @@
         </div>
 
         <div class="server-picker-group">
-          <select id="guildSelect">
-            <option value="">-- Select Your Server --</option>
-          </select>
-          <select id="channelSelect" disabled>
-            <option value="">-- Select Text Channel --</option>
-          </select>
+          <div class="custom-select" id="guildDropdown">
+            <button type="button" class="custom-select-trigger" id="guildTrigger">-- Select Your Server --</button>
+            <div class="custom-select-menu" id="guildMenu"></div>
+          </div>
+
+          <div class="custom-select disabled" id="channelDropdown">
+            <button type="button" class="custom-select-trigger" id="channelTrigger" disabled>-- Select Text Channel --</button>
+            <div class="custom-select-menu" id="channelMenu"></div>
+          </div>
+
           <button type="button" class="btn-logout" id="discordLogoutBtn">Logout</button>
         </div>
       </div>
@@ -581,7 +664,69 @@ const defaultEmbed = () => ({title:"",description:"",color:"#5865F2",image:"",fo
 let embeds=[defaultEmbed()];
 const $=id=>document.getElementById(id);
 function escapeHtml(s=''){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
-function truncateLabel(str='', max=34){return str.length > max ? str.slice(0, max - 1) + '…' : str;}
+
+// ============================================================
+// CUSTOM DROPDOWN CONTROLLER (NO OS POPUP OVERFLOW)
+// ============================================================
+let selectedGuildId = "";
+let selectedChannelId = "";
+
+function closeAllDropdowns() {
+  $('guildDropdown').classList.remove('open');
+  $('channelDropdown').classList.remove('open');
+}
+
+function setDropdownDisabled(dropdownId, triggerId, isDisabled) {
+  const box = $(dropdownId);
+  const trigger = $(triggerId);
+  box.classList.toggle('disabled', isDisabled);
+  trigger.disabled = isDisabled;
+  if (isDisabled) box.classList.remove('open');
+}
+
+function renderCustomOptions(menuId, triggerId, dropdownId, items, currentVal, onSelect) {
+  const menu = $(menuId);
+  menu.innerHTML = '';
+  items.forEach(item => {
+    const opt = document.createElement('div');
+    opt.className = 'custom-option';
+    if (item.disabled) opt.classList.add('disabled');
+    if (item.value === currentVal && item.value !== "") opt.classList.add('selected');
+    opt.textContent = item.label;
+    opt.title = item.label;
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (item.disabled) return;
+      $(triggerId).textContent = item.label;
+      $(dropdownId).classList.remove('open');
+      menu.querySelectorAll('.custom-option').forEach(el => el.classList.remove('selected'));
+      if (item.value !== "") opt.classList.add('selected');
+      onSelect(item.value);
+    });
+    menu.appendChild(opt);
+  });
+}
+
+$('guildTrigger').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if ($('guildDropdown').classList.contains('disabled')) return;
+  const wasOpen = $('guildDropdown').classList.contains('open');
+  closeAllDropdowns();
+  if (!wasOpen) $('guildDropdown').classList.add('open');
+});
+
+$('channelTrigger').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if ($('channelDropdown').classList.contains('disabled')) return;
+  const wasOpen = $('channelDropdown').classList.contains('open');
+  closeAllDropdowns();
+  if (!wasOpen) $('channelDropdown').classList.add('open');
+});
+
+document.addEventListener('click', closeAllDropdowns);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeAllDropdowns();
+});
 
 // ============================================================
 // DISCORD OAUTH2 LOGIN & MANAGEABLE SERVERS / CHANNELS
@@ -602,13 +747,77 @@ function getDiscordAuthUrl() {
 function logoutDiscord() {
   discordAccessToken = null;
   manageableGuilds = [];
+  selectedGuildId = "";
+  selectedChannelId = "";
   localStorage.removeItem('nirvex_discord_token');
   $('authLoggedIn').style.display = 'none';
   $('authLoggedOut').style.display = 'flex';
-  $('guildSelect').innerHTML = '<option value="">-- Select Your Server --</option>';
-  $('channelSelect').innerHTML = '<option value="">-- Select Text Channel --</option>';
-  $('channelSelect').disabled = true;
+  $('guildTrigger').textContent = '-- Select Your Server --';
+  $('guildMenu').innerHTML = '';
+  $('channelTrigger').textContent = '-- Select Text Channel --';
+  $('channelMenu').innerHTML = '';
+  setDropdownDisabled('channelDropdown', 'channelTrigger', true);
   setStatus("Logged out from Discord.", false);
+}
+
+async function handleGuildSelect(guildId) {
+  selectedGuildId = guildId;
+  selectedChannelId = "";
+  $('channelTrigger').textContent = 'Loading channels...';
+  $('channelMenu').innerHTML = '';
+  setDropdownDisabled('channelDropdown', 'channelTrigger', true);
+
+  if (!guildId) {
+    $('channelTrigger').textContent = '-- Select Text Channel --';
+    return;
+  }
+
+  try {
+    const res = await fetch(`${BOT_API_BASE}/api/guilds/${guildId}/channels`, {
+      headers: { Authorization: `Bearer ${discordAccessToken}` }
+    });
+    if (!res.ok) throw new Error("Failed to load channels");
+    const data = await res.json();
+
+    const channelItems = [
+      { value: "", label: "-- Select Text Channel --", disabled: false },
+      ...(data.channels || []).map(ch => ({
+        value: ch.id,
+        label: `# ${ch.name}`,
+        disabled: false
+      }))
+    ];
+
+    $('channelTrigger').textContent = '-- Select Text Channel --';
+    renderCustomOptions('channelMenu', 'channelTrigger', 'channelDropdown', channelItems, "", handleChannelSelect);
+    setDropdownDisabled('channelDropdown', 'channelTrigger', false);
+  } catch (err) {
+    $('channelTrigger').textContent = 'Error loading channels';
+    setStatus("Could not load channels — run /webhook in Discord to refresh the live HTTPS tunnel URL.", true);
+  }
+}
+
+async function handleChannelSelect(channelId) {
+  selectedChannelId = channelId;
+  if (!channelId || !selectedGuildId) return;
+
+  try {
+    setStatus("Syncing webhook for selected channel...", false);
+    const res = await fetch(`${BOT_API_BASE}/api/guilds/${selectedGuildId}/channels/${channelId}/webhook`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${discordAccessToken}`
+      }
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Could not prepare webhook");
+
+    await syncWebhookFromUrl(data.webhook_url);
+    setStatus(`✅ Connected to #${data.channel_name} (${data.guild_name})`, false);
+  } catch (err) {
+    setStatus("Channel webhook sync error: " + err.message, true);
+  }
 }
 
 async function initDiscordSession() {
@@ -691,86 +900,27 @@ async function initDiscordSession() {
       }
     }
 
-    const guildSelect = $('guildSelect');
-    guildSelect.innerHTML = '<option value="">-- Select Your Server --</option>';
-
     manageableGuilds.sort((a, b) => Number(b.bot_present) - Number(a.bot_present));
 
-    manageableGuilds.forEach(g => {
-      const opt = document.createElement('option');
-      opt.value = g.id;
-      const fullLabel = apiConnected
-        ? (g.bot_present ? `🟢 ${g.name}` : `⚪ ${g.name} (No Bot)`)
-        : `🔹 ${g.name}`;
-      opt.textContent = truncateLabel(fullLabel, 34);
-      opt.title = fullLabel;
-      opt.disabled = apiConnected ? !g.bot_present : false;
-      guildSelect.appendChild(opt);
-    });
+    const guildItems = [
+      { value: "", label: "-- Select Your Server --", disabled: false },
+      ...manageableGuilds.map(g => ({
+        value: g.id,
+        label: apiConnected
+          ? (g.bot_present ? `🟢 ${g.name}` : `⚪ ${g.name} (No Bot)`)
+          : `🔹 ${g.name}`,
+        disabled: apiConnected ? !g.bot_present : false
+      }))
+    ];
+
+    $('guildTrigger').textContent = '-- Select Your Server --';
+    renderCustomOptions('guildMenu', 'guildTrigger', 'guildDropdown', guildItems, "", handleGuildSelect);
   } catch (err) {
     console.error("Discord OAuth session error:", err);
   }
 }
 
 $('discordLogoutBtn').onclick = logoutDiscord;
-
-$('guildSelect').addEventListener('change', async (e) => {
-  const guildId = e.target.value;
-  const channelSelect = $('channelSelect');
-  channelSelect.innerHTML = '<option value="">Loading channels...</option>';
-  channelSelect.disabled = true;
-
-  if (!guildId) {
-    channelSelect.innerHTML = '<option value="">-- Select Text Channel --</option>';
-    return;
-  }
-
-  try {
-    const res = await fetch(`${BOT_API_BASE}/api/guilds/${guildId}/channels`, {
-      headers: { Authorization: `Bearer ${discordAccessToken}` }
-    });
-    if (!res.ok) throw new Error("Failed to load channels");
-    const data = await res.json();
-
-    channelSelect.innerHTML = '<option value="">-- Select Text Channel --</option>';
-    (data.channels || []).forEach(ch => {
-      const opt = document.createElement('option');
-      opt.value = ch.id;
-      const fullCh = `# ${ch.name}`;
-      opt.textContent = truncateLabel(fullCh, 34);
-      opt.title = fullCh;
-      channelSelect.appendChild(opt);
-    });
-    channelSelect.disabled = false;
-  } catch (err) {
-    channelSelect.innerHTML = '<option value="">Error loading channels</option>';
-    setStatus("Could not load channels — run /webhook in Discord to refresh the live HTTPS tunnel URL.", true);
-  }
-});
-
-$('channelSelect').addEventListener('change', async (e) => {
-  const channelId = e.target.value;
-  const guildId = $('guildSelect').value;
-  if (!channelId || !guildId) return;
-
-  try {
-    setStatus("Syncing webhook for selected channel...", false);
-    const res = await fetch(`${BOT_API_BASE}/api/guilds/${guildId}/channels/${channelId}/webhook`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${discordAccessToken}`
-      }
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Could not prepare webhook");
-
-    await syncWebhookFromUrl(data.webhook_url);
-    setStatus(`✅ Connected to #${data.channel_name} (${data.guild_name})`, false);
-  } catch (err) {
-    setStatus("Channel webhook sync error: " + err.message, true);
-  }
-});
 
 // ============================================================
 // BUILT-IN STUDIO TEMPLATES
