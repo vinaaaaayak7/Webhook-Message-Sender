@@ -1245,14 +1245,10 @@
 
 <script>
 // ============================================================
-// CONFIGURATION & VERCEL REDIRECT URI NORMALIZER
+// CONFIGURATION & AUTO-HTTPS TUNNEL RESOLVER
 // ============================================================
 const DISCORD_CLIENT_ID = "1392734895515631616";
-const CANONICAL_VERCEL_URI = "https://webhookmessagesender.vercel.app/";
-const REDIRECT_URI = window.location.hostname === "webhookmessagesender.vercel.app"
-  ? CANONICAL_VERCEL_URI
-  : (window.location.origin + window.location.pathname.replace(/\/index\.html$/, '/'));
-
+const REDIRECT_URI = window.location.origin + window.location.pathname;
 let BOT_API_BASE = localStorage.getItem('nirvex_bot_api_base') || "http://rice.spinex.cloud:19206";
 
 const defaultEmbed = () => ({title:"",description:"",color:"#5865F2",image:"",footerText:"",footerIcon:""});
@@ -1375,6 +1371,7 @@ function showToast(message, type = 'info') {
   const container = $('toastContainer');
   const toastKey = `${type}:${message}`;
 
+  // If the exact same toast is already visible, bump it & reset timer instead of stacking duplicates
   const existing = Array.from(container.children).find(
     el => el.dataset.toastKey === toastKey && !el.classList.contains('hiding')
   );
@@ -1393,6 +1390,7 @@ function showToast(message, type = 'info') {
     return;
   }
 
+  // Cap maximum visible toasts to 2 so the screen never floods
   while (container.children.length >= 2) {
     const oldest = container.firstElementChild;
     if (oldest._dismissTimer) clearTimeout(oldest._dismissTimer);
