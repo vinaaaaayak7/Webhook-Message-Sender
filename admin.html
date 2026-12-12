@@ -1,0 +1,848 @@
+import os
+import re
+import io
+import json
+import time
+import html
+import asyncio
+from datetime import datetime, timezone
+from pathlib import Path
+
+import aiohttp
+from aiohttp import web
+import discord
+from discord.ext import commands
+from discord import app_commands
+from dotenv import load_dotenv
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+
+try:
+    import yt_dlp
+except ImportError:
+    yt_dlp = None
+
+# ============================================================
+# 1. ENVIRONMENT & CONFIGURATION
+# ============================================================
+load_dotenv()
+
+DISCORD_TOKEN = (
+    os.getenv("DISCORD_TOKEN")
+    or os.getenv("BOT_TOKEN")
+    or os.getenv("DISCORD_BOT_TOKEN")
+    or os.getenv("TOKEN")
+    or ""
+).strip()
+
+SERVER_PORT = int(os.getenv("SERVER_PORT", "19206"))
+STUDIO_URL = os.getenv("STUDIO_URL", "https://webhookmessagesender.vercel.app").rstrip("/")
+EXTRA_ADMIN_IDS = {
+    x.strip() for x in os.getenv("ADMIN_USER_IDS", "").split(",") if x.strip()
+}
+
+BASE_DIR = Path(__file__).parent.resolve()
+TRANSCRIPTS_DIR = BASE_DIR / "transcripts"
+TRANSCRIPTS_DIR.mkdir(exist_ok=True)
+ADMIN_DATA_FILE = BASE_DIR / "admin_data.json"
+COOKIES_FILE = BASE_DIR / "cookies.txt"
+
+BOT_START_TIME = time.time()
+
+# ============================================================
+# 2. PERSISTENT ADMIN DATA STORE (JSON)
+# ============================================================
+DEFAULT_ADMIN_DATA = {
+    "presence": {
+        "status": "online",
+        "activity_type": "watching",
+        "activity_text": "Nirvex Embed Studio | /webhook"
+    },
+    "banner": {
+        "enabled": False,
+        "text": ""
+    },
+    "global_templates": [],
+    "blocked": {
+        "users": [],
+        "guilds": []
+    },
+    "logs": []
+}
+
+
+def load_admin_data() -> dict:
+    if not ADMIN_DATA_FILE.exists():
+        save_admin_data(DEFAULT_ADMIN_DATA)
+        return json.loads(json.dumps(DEFAULT_ADMIN_DATA))
+    try:
+        data = json.loads(ADMIN_DATA_FILE.read_text(encoding="utf-8"))
+        for k, v in DEFAULT_ADMIN_DATA.items():
+            if k not in data:
+                data[k] = json.loads(json.dumps(v))
+        return data
+    except Exception:
+        return json.loads(json.dumps(DEFAULT_ADMIN_DATA))
+
+
+def save_admin_data(data: dict) -> None:
+    ADMIN_DATA_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def append_audit_log(user_id: str, username: str, guild_name: str, channel_name: str) -> None:
+    data = load_admin_data()
+    logs = data.setdefault("logs", [])
+    logs.append({
+        "user_id": str(user_id),
+        "username": username,
+        "guild_name": guild_name,
+        "channel_name": channel_name,
+        "time": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    })
+    data["logs"] = logs[-150:]
+    save_admin_data(data)
+
+
+# ============================================================
+# 3. DISCORD BOT INITIALIZATION
+# ============================================================
+intents = discord.Intents.default()
+intents.guilds = True
+intents.members = True
+intents.message_content = True
+intents.voice_states = True
+
+bot = commands.Bot(command_prefix="!", intents=intents)
+
+_cached_owner_ids: set[str] | None = None
+_oauth_user_cache: dict[str, tuple[float, dict]] = {}
+
+
+async def get_authorized_owner_ids() -> set[str]:
+    global _cached_owner_ids
+    if _cached_owner_ids is not None:
+        return _cached_owner_ids | EXTRA_ADMIN_IDS
+
+    ids = set(EXTRA_ADMIN_IDS)
+    try:
+        app_info = await bot.application_info()
+        if app_info.owner:
+            ids.add(str(app_info.owner.id))
+        if getattr(app_info, "team", None) and app_info.team:
+            for member in app_info.team.members:
+                ids.add(str(member.id))
+    except Exception as e:
+        print(f"[Admin] Could not fetch application_info: {e}")
+
+    _cached_owner_ids = ids
+    return ids
+
+
+async def fetch_discord_user_from_bearer(auth_header: str) -> dict | None:
+    if not auth_header or not auth_header.startswith("Bearer "):
+        return None
+    token = auth_header.split(" ", 1)[1].strip()
+    if not token:
+        return None
+
+    now = time.time()
+    cached = _oauth_user_cache.get(token)
+    if cached and (now - cached[0]) < 60:
+        return cached[1]
+
+    async with aiohttp.ClientSession() as session:
+        async with session.get(
+            "https://discord.com/api/users/@me",
+            headers={"Authorization": f"Bearer {token}"}
+        ) as resp:
+            if resp.status != 200:
+                return None
+            user_data = await resp.json()
+            _oauth_user_cache[token] = (now, user_data)
+            return user_data
+
+
+async def fetch_user_guilds_from_bearer(auth_header: str) -> list[dict] | None:
+    if not auth_header or not auth_header.startswith("Bearer "):
+        return None
+    token = auth_header.split(" ", 1)[1].strip()
+    async with aiohttp.ClientSession() as session:
+        async with session.get(
+            "https://discord.com/api/users/@me/guilds",
+            headers={"Authorization": f"Bearer {token}"}
+        ) as resp:
+            if resp.status != 200:
+                return None
+            return await resp.json()
+
+
+async def apply_saved_presence():
+    data = load_admin_data()
+    p = data.get("presence", {})
+    status_map = {
+        "online": discord.Status.online,
+        "idle": discord.Status.idle,
+        "dnd": discord.Status.dnd,
+    }
+    st = status_map.get(p.get("status", "online"), discord.Status.online)
+    act_type = p.get("activity_type", "watching")
+    act_text = p.get("activity_text", "Nirvex Embed Studio | /webhook")
+
+    activity = None
+    if act_text:
+        if act_type == "playing":
+            activity = discord.Game(name=act_text)
+        elif act_type == "listening":
+            activity = discord.Activity(type=discord.ActivityType.listening, name=act_text)
+        else:
+            activity = discord.Activity(type=discord.ActivityType.watching, name=act_text)
+
+    await bot.change_presence(status=st, activity=activity)
+
+
+# ============================================================
+# 4. WEB API & OWNER ADMIN PANEL ROUTES (AIOHTTP)
+# ============================================================
+@web.middleware
+async def cors_middleware(request: web.Request, handler):
+    if request.method == "OPTIONS":
+        resp = web.Response(status=204)
+    else:
+        try:
+            resp = await handler(request)
+        except web.HTTPException as ex:
+            resp = ex
+        except Exception as exc:
+            resp = web.json_response({"error": str(exc)}, status=500)
+
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+    resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+    return resp
+
+
+async def verify_admin_request(request: web.Request) -> dict:
+    auth = request.headers.get("Authorization", "")
+    user = await fetch_discord_user_from_bearer(auth)
+    if not user:
+        raise web.HTTPUnauthorized(
+            text=json.dumps({"error": "Invalid or expired Discord token."}),
+            content_type="application/json"
+        )
+    owner_ids = await get_authorized_owner_ids()
+    if str(user.get("id")) not in owner_ids:
+        raise web.HTTPForbidden(
+            text=json.dumps({"error": f"User ID {user.get('id')} is not in the Bot Owner whitelist."}),
+            content_type="application/json"
+        )
+    return user
+
+
+# --- Public & Studio Endpoints ---
+async def api_health(request: web.Request):
+    return web.json_response({
+        "status": "ok",
+        "bot": str(bot.user) if bot.user else "starting",
+        "guilds": len(bot.guilds),
+        "ping_ms": round(bot.latency * 1000)
+    })
+
+
+async def api_public_config(request: web.Request):
+    data = load_admin_data()
+    return web.json_response({
+        "banner": data.get("banner", {"enabled": False, "text": ""}),
+        "global_templates": data.get("global_templates", [])
+    })
+
+
+async def api_mutual_guilds(request: web.Request):
+    auth = request.headers.get("Authorization", "")
+    user = await fetch_discord_user_from_bearer(auth)
+    if not user:
+        return web.json_response({"error": "Unauthorized"}, status=401)
+
+    body = await request.json()
+    requested_ids = {str(gid) for gid in body.get("guild_ids", [])}
+    mutual = [
+        {"id": str(g.id), "name": g.name}
+        for g in bot.guilds
+        if str(g.id) in requested_ids
+    ]
+    return web.json_response({"guilds": mutual})
+
+
+async def api_guild_channels(request: web.Request):
+    auth = request.headers.get("Authorization", "")
+    user = await fetch_discord_user_from_bearer(auth)
+    if not user:
+        return web.json_response({"error": "Unauthorized"}, status=401)
+
+    guild_id = int(request.match_info["guild_id"])
+    guild = bot.get_guild(guild_id)
+    if not guild:
+        return web.json_response({"error": "Bot is not in this server"}, status=404)
+
+    channels = []
+    for ch in sorted(guild.text_channels, key=lambda c: c.position):
+        perms = ch.permissions_for(guild.me)
+        if perms.manage_webhooks and perms.view_channel:
+            channels.append({"id": str(ch.id), "name": ch.name})
+
+    return web.json_response({"channels": channels})
+
+
+async def api_channel_webhook(request: web.Request):
+    auth = request.headers.get("Authorization", "")
+    user = await fetch_discord_user_from_bearer(auth)
+    if not user:
+        return web.json_response({"error": "Unauthorized"}, status=401)
+
+    user_id = str(user["id"])
+    guild_id_str = request.match_info["guild_id"]
+    channel_id = int(request.match_info["channel_id"])
+
+    # Check Admin Blocklist
+    admin_data = load_admin_data()
+    blocked_users = {b["id"] for b in admin_data.get("blocked", {}).get("users", [])}
+    blocked_guilds = {b["id"] for b in admin_data.get("blocked", {}).get("guilds", [])}
+    if user_id in blocked_users or guild_id_str in blocked_guilds:
+        return web.json_response({"error": "Access blocked by Studio Administrator."}, status=403)
+
+    # Verify user actually has Admin / Manage Webhooks permission in this guild
+    user_guilds = await fetch_user_guilds_from_bearer(auth)
+    if user_guilds is None:
+        return web.json_response({"error": "Could not verify Discord server permissions."}, status=401)
+
+    target_g = next((g for g in user_guilds if str(g.get("id")) == guild_id_str), None)
+    if not target_g:
+        return web.json_response({"error": "You are not a member of this server."}, status=403)
+
+    perms_int = int(target_g.get("permissions", 0))
+    is_admin = target_g.get("owner") or (perms_int & 0x8) == 0x8 or (perms_int & 0x20000000) == 0x20000000
+    if not is_admin:
+        return web.json_response({"error": "Admin or Manage Webhooks permission required."}, status=403)
+
+    guild = bot.get_guild(int(guild_id_str))
+    if not guild:
+        return web.json_response({"error": "Bot is not in this server."}, status=404)
+
+    channel = guild.get_channel(channel_id)
+    if not isinstance(channel, discord.TextChannel):
+        return web.json_response({"error": "Text channel not found."}, status=404)
+
+    try:
+        webhooks = await channel.webhooks()
+        studio_wh = next((w for w in webhooks if w.name == "Nirvex Embed Studio" and w.token), None)
+        if not studio_wh:
+            studio_wh = await channel.create_webhook(name="Nirvex Embed Studio", reason=f"Synced by {user.get('username')}")
+    except discord.Forbidden:
+        return web.json_response({"error": "Bot lacks 'Manage Webhooks' permission in that channel."}, status=403)
+
+    append_audit_log(
+        user_id=user_id,
+        username=user.get("global_name") or user.get("username", "Unknown"),
+        guild_name=guild.name,
+        channel_name=channel.name
+    )
+
+    return web.json_response({
+        "webhook_url": studio_wh.url,
+        "channel_name": channel.name,
+        "guild_name": guild.name
+    })
+
+
+# --- Owner-Only Admin Panel Endpoints ---
+async def api_admin_overview(request: web.Request):
+    user = await verify_admin_request(request)
+    data = load_admin_data()
+    owner_ids = sorted(await get_authorized_owner_ids())
+
+    guilds_info = [
+        {
+            "id": str(g.id),
+            "name": g.name,
+            "member_count": g.member_count or 0,
+            "icon": str(g.icon.url) if g.icon else None
+        }
+        for g in sorted(bot.guilds, key=lambda x: x.member_count or 0, reverse=True)
+    ]
+
+    transcripts = []
+    for f in sorted(TRANSCRIPTS_DIR.glob("*.html"), key=lambda p: p.stat().st_mtime, reverse=True):
+        st = f.stat()
+        transcripts.append({
+            "name": f.name,
+            "size_kb": round(st.st_size / 1024, 1),
+            "modified": datetime.fromtimestamp(st.st_mtime, tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        })
+
+    avatar_url = (
+        f"https://cdn.discordapp.com/avatars/{user['id']}/{user['avatar']}.png"
+        if user.get("avatar")
+        else "https://cdn.discordapp.com/embed/avatars/0.png"
+    )
+
+    return web.json_response({
+        "admin": {
+            "id": str(user["id"]),
+            "username": user.get("global_name") or user.get("username"),
+            "avatar": avatar_url
+        },
+        "owner_ids": owner_ids,
+        "stats": {
+            "ping_ms": round(bot.latency * 1000),
+            "uptime_seconds": int(time.time() - BOT_START_TIME),
+            "guild_count": len(bot.guilds),
+            "member_count": sum(g.member_count or 0 for g in bot.guilds)
+        },
+        "presence": data.get("presence", DEFAULT_ADMIN_DATA["presence"]),
+        "banner": data.get("banner", DEFAULT_ADMIN_DATA["banner"]),
+        "global_templates": data.get("global_templates", []),
+        "blocked": data.get("blocked", {"users": [], "guilds": []}),
+        "logs": data.get("logs", []),
+        "guilds": guilds_info,
+        "transcripts": transcripts
+    })
+
+
+async def api_admin_leave_guild(request: web.Request):
+    await verify_admin_request(request)
+    body = await request.json()
+    guild = bot.get_guild(int(body.get("guild_id", 0)))
+    if not guild:
+        return web.json_response({"error": "Guild not found"}, status=404)
+    await guild.leave()
+    return web.json_response({"ok": True})
+
+
+async def api_admin_presence(request: web.Request):
+    await verify_admin_request(request)
+    body = await request.json()
+    data = load_admin_data()
+    data["presence"] = {
+        "status": body.get("status", "online"),
+        "activity_type": body.get("activity_type", "watching"),
+        "activity_text": body.get("activity_text", "")[:120]
+    }
+    save_admin_data(data)
+    await apply_saved_presence()
+    return web.json_response({"ok": True})
+
+
+async def api_admin_sync_commands(request: web.Request):
+    await verify_admin_request(request)
+    synced = await bot.tree.sync()
+    return web.json_response({"ok": True, "synced_count": len(synced)})
+
+
+async def api_admin_banner(request: web.Request):
+    await verify_admin_request(request)
+    body = await request.json()
+    data = load_admin_data()
+    data["banner"] = {
+        "enabled": bool(body.get("enabled", False)),
+        "text": str(body.get("text", ""))[:240]
+    }
+    save_admin_data(data)
+    return web.json_response({"ok": True})
+
+
+async def api_admin_templates(request: web.Request):
+    await verify_admin_request(request)
+    body = await request.json()
+    action = body.get("action")
+    data = load_admin_data()
+    templates = data.setdefault("global_templates", [])
+
+    if action == "add":
+        templates.append({
+            "id": f"gtpl_{int(time.time() * 1000)}",
+            "label": str(body.get("label", "Template"))[:32],
+            "title": str(body.get("title", ""))[:256],
+            "description": str(body.get("description", ""))[:2000],
+            "color": str(body.get("color", "#5865F2"))[:16]
+        })
+    elif action == "delete":
+        tid = body.get("id")
+        data["global_templates"] = [t for t in templates if t.get("id") != tid]
+
+    save_admin_data(data)
+    return web.json_response({"ok": True})
+
+
+async def api_admin_block(request: web.Request):
+    await verify_admin_request(request)
+    body = await request.json()
+    action = body.get("action")
+    target_type = "guilds" if body.get("target_type") == "guild" else "users"
+    target_id = str(body.get("target_id", "")).strip()
+    reason = str(body.get("reason", ""))[:120]
+
+    data = load_admin_data()
+    blocked = data.setdefault("blocked", {"users": [], "guilds": []})
+    entries = blocked.setdefault(target_type, [])
+
+    if action == "add" and target_id:
+        if not any(x["id"] == target_id for x in entries):
+            entries.append({"id": target_id, "reason": reason})
+    elif action == "remove":
+        blocked[target_type] = [x for x in entries if x["id"] != target_id]
+
+    save_admin_data(data)
+    return web.json_response({"ok": True})
+
+
+async def api_admin_logs_clear(request: web.Request):
+    await verify_admin_request(request)
+    data = load_admin_data()
+    data["logs"] = []
+    save_admin_data(data)
+    return web.json_response({"ok": True})
+
+
+async def api_admin_delete_transcript(request: web.Request):
+    await verify_admin_request(request)
+    filename = Path(request.match_info["filename"]).name
+    target = TRANSCRIPTS_DIR / filename
+    if target.exists() and target.suffix == ".html":
+        target.unlink()
+    return web.json_response({"ok": True})
+
+
+async def start_web_server():
+    app = web.Application(middlewares=[cors_middleware])
+    app.router.add_get("/api/health", api_health)
+    app.router.add_get("/api/public-config", api_public_config)
+    app.router.add_post("/api/mutual-guilds", api_mutual_guilds)
+    app.router.add_get("/api/guilds/{guild_id}/channels", api_guild_channels)
+    app.router.add_post("/api/guilds/{guild_id}/channels/{channel_id}/webhook", api_channel_webhook)
+
+    # Admin Panel Endpoints
+    app.router.add_get("/api/admin/overview", api_admin_overview)
+    app.router.add_post("/api/admin/leave-guild", api_admin_leave_guild)
+    app.router.add_post("/api/admin/presence", api_admin_presence)
+    app.router.add_post("/api/admin/sync-commands", api_admin_sync_commands)
+    app.router.add_post("/api/admin/banner", api_admin_banner)
+    app.router.add_post("/api/admin/templates", api_admin_templates)
+    app.router.add_post("/api/admin/block", api_admin_block)
+    app.router.add_post("/api/admin/logs/clear", api_admin_logs_clear)
+    app.router.add_delete("/api/admin/transcripts/{filename}", api_admin_delete_transcript)
+
+    app.router.add_static("/transcripts/", path=str(TRANSCRIPTS_DIR), name="transcripts")
+
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", SERVER_PORT)
+    await site.start()
+    print(f"[Web API] Running on http://0.0.0.0:{SERVER_PORT}")
+
+
+# ============================================================
+# 5. SLASH COMMANDS (WEBHOOK, TICKETS, MUSIC, UTILS, MOD)
+# ============================================================
+@bot.tree.command(name="webhook", description="Get or create a synced Webhook Studio link for this channel")
+@app_commands.checks.has_permissions(manage_webhooks=True)
+async def cmd_webhook(interaction: discord.Interaction):
+    await interaction.response.defer(ephemeral=True)
+    if not isinstance(interaction.channel, discord.TextChannel):
+        return await interaction.followup.send("Use this inside a text channel.", ephemeral=True)
+
+    webhooks = await interaction.channel.webhooks()
+    wh = next((w for w in webhooks if w.name == "Nirvex Embed Studio" and w.token), None)
+    if not wh:
+        wh = await interaction.channel.create_webhook(name="Nirvex Embed Studio")
+
+    link = f"{STUDIO_URL}/?webhook={wh.url}"
+    embed = discord.Embed(
+        title="✨ Nirvex Embed Studio Ready",
+        description=f"Click below to open the visual embed editor pre-connected to {interaction.channel.mention}:\n\n[**Open Webhook Studio →**]({link})",
+        color=0x5865F2
+    )
+    await interaction.followup.send(embed=embed, ephemeral=True)
+
+
+# --- Ticket System with HTML Transcripts ---
+class TicketCloseView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(label="Close & Save Transcript", style=discord.ButtonStyle.danger, custom_id="nx_ticket_close", emoji="🔒")
+    async def close_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+        channel = interaction.channel
+        if not isinstance(channel, discord.TextChannel):
+            return
+
+        messages = [m async for m in channel.history(limit=300, oldest_first=True)]
+        rows = []
+        for m in messages:
+            ts = m.created_at.strftime("%Y-%m-%d %H:%M UTC")
+            content = html.escape(m.content or "[Embed / Attachment]")
+            author = html.escape(str(m.author))
+            rows.append(f"<div class='msg'><span class='ts'>[{ts}]</span> <b>{author}:</b> {content}</div>")
+
+        filename = f"ticket-{channel.name}-{int(time.time())}.html"
+        doc = (
+            "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Transcript</title>"
+            "<style>body{background:#0b1120;color:#eef3fb;font-family:sans-serif;padding:24px;}"
+            ".msg{padding:8px 12px;border-bottom:1px solid #1e293b;}.ts{color:#94a3b8;font-size:12px;}</style>"
+            f"</head><body><h2>Ticket Transcript: #{html.escape(channel.name)}</h2>{''.join(rows)}</body></html>"
+        )
+        (TRANSCRIPTS_DIR / filename).write_text(doc, encoding="utf-8")
+        await channel.send(f"🔒 Ticket closing in 5 seconds. Transcript saved: `{filename}`")
+        await asyncio.sleep(5)
+        await channel.delete(reason="Ticket closed with transcript")
+
+
+class TicketOpenView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(label="Create Support Ticket", style=discord.ButtonStyle.primary, custom_id="nx_ticket_open", emoji="🎫")
+    async def create_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        guild = interaction.guild
+        if not guild:
+            return
+        overwrites = {
+            guild.default_role: discord.PermissionOverwrite(view_channel=False),
+            interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True),
+            guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True, manage_channels=True)
+        }
+        ch = await guild.create_text_channel(
+            name=f"ticket-{interaction.user.name[:16]}",
+            overwrites=overwrites,
+            reason=f"Ticket created by {interaction.user}"
+        )
+        embed = discord.Embed(
+            title="🎫 Support Ticket Opened",
+            description=f"Hello {interaction.user.mention}, describe your issue here. Staff will assist you shortly.",
+            color=0x00E676
+        )
+        await ch.send(embed=embed, view=TicketCloseView())
+        await interaction.followup.send(f"✅ Ticket created: {ch.mention}", ephemeral=True)
+
+
+@bot.tree.command(name="ticket-setup", description="Post a support ticket panel in this channel")
+@app_commands.checks.has_permissions(administrator=True)
+async def cmd_ticket_setup(interaction: discord.Interaction):
+    embed = discord.Embed(
+        title="🎫 Nirvex Support Desk",
+        description="Need help or have a query? Click the button below to open a private support ticket.",
+        color=0x5865F2
+    )
+    await interaction.channel.send(embed=embed, view=TicketOpenView())
+    await interaction.response.send_message("✅ Ticket panel posted!", ephemeral=True)
+
+
+# --- Music Player ---
+music_queues: dict[int, list[dict]] = {}
+
+
+def get_ytdl_opts():
+    opts = {
+        "format": "bestaudio/best",
+        "noplaylist": True,
+        "quiet": True,
+        "default_search": "ytsearch"
+    }
+    if COOKIES_FILE.exists():
+        opts["cookiefile"] = str(COOKIES_FILE)
+    return opts
+
+
+async def play_next_in_queue(guild: discord.Guild):
+    vc = guild.voice_client
+    if not vc or not vc.is_connected():
+        return
+    q = music_queues.get(guild.id, [])
+    if not q:
+        return
+    track = q.pop(0)
+    source = discord.FFmpegPCMAudio(
+        track["url"],
+        before_options="-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5",
+        options="-vn"
+    )
+    vc.play(source, after=lambda _: asyncio.run_coroutine_threadsafe(play_next_in_queue(guild), bot.loop))
+
+
+@bot.tree.command(name="play", description="Play audio from YouTube URL or search query")
+async def cmd_play(interaction: discord.Interaction, query: str):
+    if not yt_dlp:
+        return await interaction.response.send_message("⚠️ `yt-dlp` is not installed on the server.", ephemeral=True)
+    if not interaction.user.voice or not interaction.user.voice.channel:
+        return await interaction.response.send_message("Join a voice channel first!", ephemeral=True)
+
+    await interaction.response.defer()
+    vc = interaction.guild.voice_client
+    if not vc:
+        vc = await interaction.user.voice.channel.connect()
+
+    loop = asyncio.get_running_loop()
+    with yt_dlp.YoutubeDL(get_ytdl_opts()) as ydl:
+        info = await loop.run_in_executor(None, lambda: ydl.extract_info(query, download=False))
+        if "entries" in info:
+            info = info["entries"][0]
+
+    track = {"title": info.get("title", "Unknown"), "url": info["url"]}
+    music_queues.setdefault(interaction.guild.id, []).append(track)
+
+    if not vc.is_playing():
+        await play_next_in_queue(interaction.guild)
+        await interaction.followup.send(f"🎶 Now playing: **{track['title']}**")
+    else:
+        await interaction.followup.send(f"➕ Added to queue: **{track['title']}**")
+
+
+@bot.tree.command(name="skip", description="Skip the current track")
+async def cmd_skip(interaction: discord.Interaction):
+    vc = interaction.guild.voice_client
+    if vc and vc.is_playing():
+        vc.stop()
+        await interaction.response.send_message("⏭️ Skipped track.")
+    else:
+        await interaction.response.send_message("Nothing is playing.", ephemeral=True)
+
+
+@bot.tree.command(name="stop", description="Stop music and disconnect")
+async def cmd_stop(interaction: discord.Interaction):
+    music_queues[interaction.guild.id] = []
+    vc = interaction.guild.voice_client
+    if vc:
+        await vc.disconnect()
+    await interaction.response.send_message("⏹️ Stopped and disconnected.")
+
+
+# --- Utilities & Moderation ---
+@bot.tree.command(name="instagram", description="Extract HD video link from an Instagram Reel/Post")
+async def cmd_instagram(interaction: discord.Interaction, url: str):
+    if not yt_dlp:
+        return await interaction.response.send_message("⚠️ `yt-dlp` not installed.", ephemeral=True)
+    await interaction.response.defer()
+    try:
+        loop = asyncio.get_running_loop()
+        opts = {"format": "best", "quiet": True}
+        if COOKIES_FILE.exists():
+            opts["cookiefile"] = str(COOKIES_FILE)
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = await loop.run_in_executor(None, lambda: ydl.extract_info(url, download=False))
+        video_url = info.get("url")
+        embed = discord.Embed(title=info.get("title", "Instagram Reel")[:200], color=0xFF3B7F)
+        if info.get("thumbnail"):
+            embed.set_thumbnail(url=info["thumbnail"])
+        embed.add_field(name="Direct HD Video", value=f"[Download / Open MP4]({video_url})")
+        await interaction.followup.send(embed=embed)
+    except Exception as e:
+        await interaction.followup.send(f"❌ Extraction failed: `{e}`")
+
+
+@bot.tree.command(name="convert", description="Convert an image attachment to PNG, JPG, WEBP, or ICO")
+@app_commands.choices(fmt=[
+    app_commands.Choice(name="PNG", value="PNG"),
+    app_commands.Choice(name="JPEG", value="JPEG"),
+    app_commands.Choice(name="WEBP", value="WEBP"),
+    app_commands.Choice(name="ICO", value="ICO"),
+])
+async def cmd_convert(interaction: discord.Interaction, image: discord.Attachment, fmt: str):
+    if not Image:
+        return await interaction.response.send_message("⚠️ Pillow is not installed.", ephemeral=True)
+    await interaction.response.defer()
+    raw = await image.read()
+    im = Image.open(io.BytesIO(raw))
+    if fmt in ("JPEG", "ICO") and im.mode in ("RGBA", "P"):
+        im = im.convert("RGB")
+    buf = io.BytesIO()
+    im.save(buf, format=fmt)
+    buf.seek(0)
+    await interaction.followup.send(file=discord.File(buf, filename=f"converted.{fmt.lower()}"))
+
+
+@bot.tree.command(name="steal", description="Add a custom emoji from another server to this server")
+@app_commands.checks.has_permissions(manage_emojis=True)
+async def cmd_steal(interaction: discord.Interaction, emoji: str, name: str | None = None):
+    match = re.match(r"<(a?):(\w+):(\d+)>", emoji.strip())
+    if not match:
+        return await interaction.response.send_message("Provide a valid custom Discord emoji.", ephemeral=True)
+    animated, orig_name, emoji_id = match.groups()
+    ext = "gif" if animated else "png"
+    url = f"https://cdn.discordapp.com/emojis/{emoji_id}.{ext}"
+    async with aiohttp.ClientSession() as session:
+        async with session.get(url) as resp:
+            img_bytes = await resp.read()
+    created = await interaction.guild.create_custom_emoji(name=name or orig_name, image=img_bytes)
+    await interaction.response.send_message(f"✅ Added emoji {created} (`:{created.name}:`)")
+
+
+@bot.tree.command(name="giveaway", description="Start a quick reaction giveaway")
+@app_commands.checks.has_permissions(manage_guild=True)
+async def cmd_giveaway(interaction: discord.Interaction, prize: str, seconds: int = 60):
+    embed = discord.Embed(
+        title="🎉 GIVEAWAY!",
+        description=f"**Prize:** {prize}\nReact with 🎉 to enter!\nEnds in **{seconds}s**.",
+        color=0x00E676
+    )
+    await interaction.response.send_message(embed=embed)
+    msg = await interaction.original_response()
+    await msg.add_reaction("🎉")
+    await asyncio.sleep(max(5, seconds))
+    msg = await interaction.channel.fetch_message(msg.id)
+    reaction = next((r for r in msg.reactions if str(r.emoji) == "🎉"), None)
+    users = [u async for u in reaction.users() if not u.bot] if reaction else []
+    if not users:
+        return await interaction.channel.send(f"No valid entries for **{prize}**.")
+    import random
+    winner = random.choice(users)
+    await interaction.channel.send(f"🏆 Congratulations {winner.mention}! You won **{prize}**!")
+
+
+@bot.tree.command(name="clear", description="Bulk delete messages in this channel")
+@app_commands.checks.has_permissions(manage_messages=True)
+async def cmd_clear(interaction: discord.Interaction, amount: app_commands.Range[int, 1, 100]):
+    await interaction.response.defer(ephemeral=True)
+    deleted = await interaction.channel.purge(limit=amount)
+    await interaction.followup.send(f"🧹 Deleted {len(deleted)} messages.", ephemeral=True)
+
+
+@bot.tree.command(name="kick", description="Kick a member from the server")
+@app_commands.checks.has_permissions(kick_members=True)
+async def cmd_kick(interaction: discord.Interaction, member: discord.Member, reason: str = "No reason provided"):
+    await member.kick(reason=reason)
+    await interaction.response.send_message(f"👢 Kicked **{member}** ({reason})")
+
+
+@bot.tree.command(name="ban", description="Ban a member from the server")
+@app_commands.checks.has_permissions(ban_members=True)
+async def cmd_ban(interaction: discord.Interaction, member: discord.Member, reason: str = "No reason provided"):
+    await member.ban(reason=reason)
+    await interaction.response.send_message(f"🔨 Banned **{member}** ({reason})")
+
+
+# ============================================================
+# 6. BOT LIFECYCLE & STARTUP
+# ============================================================
+@bot.event
+async def setup_hook():
+    bot.add_view(TicketOpenView())
+    bot.add_view(TicketCloseView())
+    bot.loop.create_task(start_web_server())
+    await bot.tree.sync()
+
+
+@bot.event
+async def on_ready():
+    owners = await get_authorized_owner_ids()
+    await apply_saved_presence()
+    print(f"[Bot] Logged in as {bot.user} ({bot.user.id})")
+    print(f"[Admin] Authorized Owner IDs: {', '.join(owners) if owners else 'None detected'}")
+
+
+if __name__ == "__main__":
+    if not DISCORD_TOKEN:
+        raise RuntimeError("Missing DISCORD_TOKEN or BOT_TOKEN in .env file.")
+    bot.run(DISCORD_TOKEN)
