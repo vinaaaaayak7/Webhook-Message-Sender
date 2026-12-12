@@ -100,8 +100,6 @@
   }
   .user-pill{
     display:flex;
-    max-width:100%;
-    min-width:0;
     align-items:center;
     gap:10px;
     background:rgba(255,255,255,0.05);
@@ -110,20 +108,16 @@
     border:1px solid rgba(255,255,255,0.08);
   }
   .user-pill img{
-    flex-shrink:0;
     width:28px;
     height:28px;
     border-radius:50%;
   }
-  .user-pill > div{min-width:0}
-  #discordUserName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .server-picker-group{
     display:flex;
     flex-wrap:wrap;
     align-items:center;
     gap:10px;
-    flex:1 1 480px;
-    min-width:0;
+    flex:1;
     justify-content:flex-end;
   }
   select{
@@ -134,9 +128,7 @@
     color:#fff;
     font-size:13px;
     outline:none;
-    min-width:min(190px,100%);
-    max-width:100%;
-    text-overflow:ellipsis;
+    min-width:190px;
     cursor:pointer;
   }
   select:focus{
@@ -181,7 +173,6 @@
     margin-right:4px;
   }
   .tpl-btn{
-    overflow-wrap:anywhere;
     padding:8px 13px;
     border-radius:9px;
     border:1px solid rgba(255,255,255,0.1);
@@ -405,44 +396,10 @@
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
   }
 
-  .preview-card,.form-card{min-width:0;overflow-wrap:anywhere}
   @media (max-width:980px){
-    .wrap > div{flex:auto !important;width:100%}
     .wrap{flex-direction:column;}
     .tpl-save{margin-left:0;}
     .server-picker-group{justify-content:flex-start;}
-  }
-  @media (max-width:640px){
-    header{padding:18px 14px 4px}
-    header h1{font-size:clamp(22px,6.6vw,28px);line-height:1.2}
-    header p{font-size:13px;line-height:1.45;margin-bottom:8px}
-    .auth-bar,.templates-bar,.wrap{padding:0 12px}
-    .wrap{gap:12px;margin:12px auto}
-    .auth-box,.templates-box,.preview-card,.form-card{padding:12px}
-    #authLoggedIn{min-width:0}
-    .user-pill{flex:1;padding:6px 10px;gap:8px}
-    .server-picker-group{display:contents}
-    .server-picker-group select{
-      order:1;
-      min-width:0;
-      width:100%;
-      height:44px;
-      font-size:16px;
-    }
-    .btn-logout{min-height:42px}
-    .templates-box,.controls{
-      display:grid;
-      grid-template-columns:repeat(2,minmax(0,1fr));
-      gap:8px;
-      align-items:stretch;
-    }
-    .templates-label,.btn-send{grid-column:1/-1}
-    .tpl-btn{min-height:44px;padding:6px;line-height:1.35}
-    .templates-box:has(#customTemplatesContainer > :last-child:nth-child(odd)) .tpl-save{grid-column:1/-1}
-    .discord-window{min-height:140px;padding:12px}
-    input[type=text],input[type=url],textarea{font-size:16px}
-    .controls > div{display:none}
-    .controls .btn{min-height:44px;padding:10px 8px}
   }
 </style>
 </head>
@@ -547,21 +504,16 @@
 
 <script>
 // ============================================================
-// CONFIGURATION & AUTO-HTTPS TUNNEL RESOLVER
+// CONFIGURATION
 // ============================================================
 const DISCORD_CLIENT_ID = "1392734895515631616";
 const REDIRECT_URI = window.location.origin + window.location.pathname;
-const BOT_API_BASE = location.origin;
+const BOT_API_BASE = "http://rice.spinex.cloud:19206";
 
 const defaultEmbed = () => ({title:"",description:"",color:"#5865F2",image:"",footerText:"",footerIcon:""});
 let embeds=[defaultEmbed()];
 const $=id=>document.getElementById(id);
-function escapeHtml(value=''){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');}
-function clearDestination(){
-  $('webhookUrl').value='';
-  $('syncBadge').style.display='none';
-  setStatus('',false);
-}
+function escapeHtml(s=''){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
 
 // ============================================================
 // DISCORD OAUTH2 LOGIN & MANAGEABLE SERVERS / CHANNELS
@@ -580,7 +532,6 @@ function getDiscordAuthUrl() {
 }
 
 function logoutDiscord() {
-  clearDestination();
   discordAccessToken = null;
   manageableGuilds = [];
   localStorage.removeItem('nirvex_discord_token');
@@ -593,11 +544,6 @@ function logoutDiscord() {
 }
 
 async function initDiscordSession() {
-  if(location.protocol!=='https:' && !['localhost','127.0.0.1'].includes(location.hostname)){
-    $('discordLoginBtn').removeAttribute('href');
-    $('authHintText').textContent='Discord login requires the configured HTTPS site. You can still paste a webhook manually.';
-    return;
-  }
   $('discordLoginBtn').href = getDiscordAuthUrl();
 
   if (window.location.hash.includes('access_token=')) {
@@ -668,9 +614,12 @@ async function initDiscordSession() {
         throw new Error("API status " + botCheckRes.status);
       }
     } catch (apiErr) {
+      // Allow selecting any admin server when HTTPS->HTTP browser security blocks direct API check
       manageableGuilds = adminGuilds.map(g => ({ id: g.id, name: g.name, bot_present: true }));
       $('discordServerCount').textContent = `${adminGuilds.length} Admin Server(s)`;
-      setStatus('Bot API unavailable on this site. Paste a Discord webhook manually.',true);
+      if (window.location.protocol === 'https:') {
+        setStatus("Note: Browser blocks HTTP Bot API on HTTPS pages (enable Insecure Content for this site in browser settings to load channels).", true);
+      }
     }
 
     const guildSelect = $('guildSelect');
@@ -695,7 +644,6 @@ async function initDiscordSession() {
 $('discordLogoutBtn').onclick = logoutDiscord;
 
 $('guildSelect').addEventListener('change', async (e) => {
-  clearDestination();
   const guildId = e.target.value;
   const channelSelect = $('channelSelect');
   channelSelect.innerHTML = '<option value="">Loading channels...</option>';
@@ -713,7 +661,6 @@ $('guildSelect').addEventListener('change', async (e) => {
     if (!res.ok) throw new Error("Failed to load channels");
     const data = await res.json();
 
-    if ($('guildSelect').value !== guildId) return;
     channelSelect.innerHTML = '<option value="">-- Select Text Channel --</option>';
     (data.channels || []).forEach(ch => {
       const opt = document.createElement('option');
@@ -724,12 +671,11 @@ $('guildSelect').addEventListener('change', async (e) => {
     channelSelect.disabled = false;
   } catch (err) {
     channelSelect.innerHTML = '<option value="">Error loading channels</option>';
-    setStatus('Could not load channels. Check the bot API or paste a webhook manually.',true);
+    setStatus("Failed to load channels: browser blocked HTTP request on HTTPS page (allow Insecure Content in site settings).", true);
   }
 });
 
 $('channelSelect').addEventListener('change', async (e) => {
-  clearDestination();
   const channelId = e.target.value;
   const guildId = $('guildSelect').value;
   if (!channelId || !guildId) return;
@@ -746,8 +692,7 @@ $('channelSelect').addEventListener('change', async (e) => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Could not prepare webhook");
 
-    if ($('guildSelect').value!==guildId || $('channelSelect').value!==channelId || $('webhookUrl').value) return;
-    if (!await syncWebhookFromUrl(data.webhook_url)) return;
+    await syncWebhookFromUrl(data.webhook_url);
     setStatus(`✅ Connected to #${data.channel_name} (${data.guild_name})`, false);
   } catch (err) {
     setStatus("Channel webhook sync error: " + err.message, true);
@@ -972,7 +917,6 @@ function renderEmbedEditors(){
 }
 
 function updatePreview(){
-  $('previewTime').textContent='Today at '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   const name=$('username').value||'Webhook Bot';
   $('previewName').textContent=name;
   const av=$('avatarUrl').value;
@@ -1014,12 +958,8 @@ function updatePreview(){
   });
 }
 
-$('addEmbedBtn').onclick=()=>{
-  if(embeds.length>=10)return setStatus('Up to 10 embeds per message.',true);
-  embeds.push(defaultEmbed());renderEmbedEditors();updatePreview();
-};
+$('addEmbedBtn').onclick=()=>{embeds.push(defaultEmbed());renderEmbedEditors();updatePreview();};
 $('resetBtn').onclick=()=>{
-  $('channelSelect').value='';
   $('webhookUrl').value='';
   $('username').value='';
   $('avatarUrl').value='';
@@ -1037,25 +977,17 @@ renderEmbedEditors();
 updatePreview();
 
 // ============================================================
-// AUTO-SYNC WEBHOOK, TEMPLATE & HTTPS API FROM BOT LINK
+// AUTO-SYNC WEBHOOK & TEMPLATE FROM BOT LINK (?webhook=...&template=...)
 // ============================================================
-function isWebhook(url){
-  return /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w.-]+\/?(?:\?[^#\s]*)?$/.test(url);
-}
 async function syncWebhookFromUrl(rawUrl) {
-  const url=(rawUrl||'').trim();
-  $('syncBadge').style.display='none';
-  if(!isWebhook(url))return setStatus('Enter a valid Discord webhook URL.',true);
-  $('webhookUrl').value = url;
+  if (!rawUrl || !rawUrl.includes('discord.com/api/webhooks/')) return;
+  $('webhookUrl').value = rawUrl.trim();
+  $('syncBadge').style.display = 'inline-block';
 
   try {
-    const infoRes = await fetch(url);
-    if(!infoRes.ok)throw new Error('HTTP '+infoRes.status);
-    {
+    const infoRes = await fetch(rawUrl.trim());
+    if (infoRes.ok) {
       const data = await infoRes.json();
-      if($('webhookUrl').value.trim()!==url)return;
-      if(!data.id)throw new Error('Invalid response');
-      $('syncBadge').style.display='inline-block';
       if (data.name && !$('username').value) {
         $('username').value = data.name;
       }
@@ -1063,10 +995,9 @@ async function syncWebhookFromUrl(rawUrl) {
         $('avatarUrl').value = `https://cdn.discordapp.com/avatars/${data.id}/${data.avatar}.png`;
       }
       updatePreview();
-      return true;
     }
   } catch (err) {
-    if($('webhookUrl').value.trim()===url)setStatus('Webhook verification failed: '+err.message,true);
+    console.warn('Webhook metadata preview skipped:', err);
   }
 }
 
@@ -1074,8 +1005,6 @@ window.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
   const incomingWebhook = params.get('webhook');
   const incomingTemplate = params.get('template');
-  const incomingApi = params.get('api');
-
 
   if (incomingTemplate && BUILTIN_TEMPLATES[incomingTemplate]) {
     applyTemplate(incomingTemplate);
@@ -1083,20 +1012,15 @@ window.addEventListener('DOMContentLoaded', () => {
   if (incomingWebhook) {
     syncWebhookFromUrl(incomingWebhook);
   }
-  if (incomingWebhook || incomingTemplate || incomingApi) {
-    window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+  if (incomingWebhook || incomingTemplate) {
+    window.history.replaceState({}, document.title, window.location.pathname);
   }
 
   initDiscordSession();
 });
 
-$('webhookUrl').addEventListener('input',()=>{
-  $('syncBadge').style.display='none';
-  $('channelSelect').value='';
-  setStatus('',false);
-});
 $('webhookUrl').addEventListener('change', (e) => {
-  if(e.target.value.trim())syncWebhookFromUrl(e.target.value);
+  syncWebhookFromUrl(e.target.value);
 });
 
 // ============================================================
@@ -1105,8 +1029,6 @@ $('webhookUrl').addEventListener('change', (e) => {
 $('sendBtn').onclick=async()=>{
   const url=$('webhookUrl').value.trim();
   if(!url)return setStatus('Please select a server channel or enter a webhook URL',true);
-  if(!isWebhook(url))return setStatus('Enter a valid Discord webhook URL.',true);
-  if(embeds.some(embed=>embed.footerIcon&&!embed.footerText.trim()))return setStatus('Add footer text for the footer icon.',true);
 
   const validEmbeds = embeds
     .filter(e => e.title || e.description || e.image || e.footerText || e.footerIcon)
@@ -1134,12 +1056,10 @@ $('sendBtn').onclick=async()=>{
 
   try{
     setStatus('Sending...',false);
-    $('sendBtn').disabled=true;
     const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     if(res.ok)setStatus('Message sent successfully ✅',false);
     else setStatus('Failed: HTTP '+res.status,true);
   }catch(err){setStatus('Error: '+err.message,true);}
-  finally{$('sendBtn').disabled=false;}
 };
 
 function setStatus(msg,err){
