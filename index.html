@@ -76,6 +76,13 @@
     100%{opacity:1; transform:scale(1) translateY(0);}
   }
 
+  @keyframes toastBump{
+    0%{transform:scale(1);}
+    40%{transform:scale(1.04) translateX(-4px);}
+    75%{transform:scale(0.99) translateX(2px);}
+    100%{transform:scale(1) translateX(0);}
+  }
+
   @keyframes badgeSlideIn{
     0%{opacity:0; transform:translateY(-8px) scale(0.92);}
     100%{opacity:1; transform:translateY(0) scale(1);}
@@ -788,6 +795,11 @@
     background:rgba(255,255,255,0.07);
     box-shadow:0 0 0 3px rgba(90,141,238,0.18);
   }
+  .input-attention{
+    border-color:var(--danger) !important;
+    box-shadow:0 0 0 3px rgba(255,77,109,0.28) !important;
+    animation:shakeError 0.42s ease;
+  }
   textarea{min-height:88px; resize:vertical;}
 
   /* Discord Markdown Formatting Toolbar */
@@ -974,7 +986,7 @@
   }
   #status.status-pop{animation:badgeSlideIn 0.28s var(--ease-spring) both;}
 
-  /* Floating Toast Container */
+  /* Floating Toast Container (Deduplicated & Capped) */
   .toast-container{
     position:fixed;
     bottom:20px;
@@ -1005,6 +1017,9 @@
     pointer-events:auto;
     animation:popScaleIn 0.34s var(--ease-spring) both;
     transition:opacity 0.25s ease, transform 0.25s ease;
+  }
+  .toast.toast-bump{
+    animation:toastBump 0.35s var(--ease-spring) both;
   }
   .toast.hiding{
     opacity:0;
@@ -1260,28 +1275,20 @@ function formatDiscordMarkdown(rawText = '') {
     return id;
   };
 
-  // 1. Stash fenced code blocks ```...```
   let text = escaped.replace(/```(?:[a-zA-Z0-9_-]+\n)?([\s\S]*?)```/g, (_, code) => {
     const cleanCode = code.replace(/^\n+|\n+$/g, '');
     return stash(`<pre class="md-codeblock"><code>${cleanCode}</code></pre>`);
   });
 
-  // 2. Stash inline code `...`
   text = text.replace(/`([^`\n]+)`/g, (_, code) => {
     return stash(`<code class="md-inline-code">${code}</code>`);
   });
 
-  // 3. Blockquotes (> text)
   text = text.replace(/^&gt; (.*)$/gm, '<div class="md-quote">$1</div>');
-
-  // 4. Spoilers ||text||
   text = text.replace(/\|\|([\s\S]+?)\|\|/g, '<span class="md-spoiler" onclick="this.classList.toggle(\'revealed\')" title="Click to reveal spoiler">$1</span>');
-
-  // 5. Bold **text** & Italic *text*
   text = text.replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>');
   text = text.replace(/\*([^*\n]+?)\*/g, '<em>$1</em>');
 
-  // 6. Restore stashed code blocks & inline code
   tokens.forEach((html, idx) => {
     text = text.replace(`\u0000MD${idx}\u0000`, html);
   });
@@ -1350,20 +1357,64 @@ function applyMarkdownFormat(textarea, formatType, embedIdx) {
 }
 
 // ============================================================
-// FLOATING TOAST & CELEBRATION PARTICLE FX
+// DEDUPLICATED & SPAM-SAFE FLOATING TOAST SYSTEM
 // ============================================================
+function scheduleToastDismiss(toast, duration = 3200) {
+  if (toast._dismissTimer) clearTimeout(toast._dismissTimer);
+  toast._dismissTimer = setTimeout(() => {
+    toast.classList.add('hiding');
+    setTimeout(() => toast.remove(), 260);
+  }, duration);
+}
+
 function showToast(message, type = 'info') {
   const container = $('toastContainer');
+  const toastKey = `${type}:${message}`;
+
+  // If the exact same toast is already visible, bump it & reset timer instead of stacking duplicates
+  const existing = Array.from(container.children).find(
+    el => el.dataset.toastKey === toastKey && !el.classList.contains('hiding')
+  );
+  if (existing) {
+    existing.classList.remove('toast-bump');
+    void existing.offsetWidth;
+    existing.classList.add('toast-bump');
+
+    const bar = existing.querySelector('.toast-bar');
+    if (bar) {
+      bar.style.animation = 'none';
+      void bar.offsetWidth;
+      bar.style.animation = '';
+    }
+    scheduleToastDismiss(existing, 3200);
+    return;
+  }
+
+  // Cap maximum visible toasts to 2 so the screen never floods
+  while (container.children.length >= 2) {
+    const oldest = container.firstElementChild;
+    if (oldest._dismissTimer) clearTimeout(oldest._dismissTimer);
+    oldest.remove();
+  }
+
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
+  toast.dataset.toastKey = toastKey;
   const icon = type === 'success' ? '✨' : type === 'error' ? '⚠️' : '🔔';
   toast.innerHTML = `<span>${icon}</span><span>${escapeHtml(message)}</span><div class="toast-bar"></div>`;
   container.appendChild(toast);
 
-  setTimeout(() => {
-    toast.classList.add('hiding');
-    setTimeout(() => toast.remove(), 260);
-  }, 3200);
+  scheduleToastDismiss(toast, 3200);
+}
+
+function highlightInputField(el) {
+  if (!el) return;
+  el.focus({ preventScroll: false });
+  el.classList.remove('input-attention');
+  void el.offsetWidth;
+  el.classList.add('input-attention');
+  clearTimeout(el._attentionTimer);
+  el._attentionTimer = setTimeout(() => el.classList.remove('input-attention'), 900);
 }
 
 function spawnButtonParticles(buttonEl) {
@@ -2121,35 +2172,51 @@ $('webhookUrl').addEventListener('change', (e) => {
 });
 
 // ============================================================
-// SEND PAYLOAD TO DISCORD (WITH LAUNCH & CELEBRATION ANIMATION)
+// SEND PAYLOAD TO DISCORD (SPAM-SAFE + LAUNCH ANIMATION)
 // ============================================================
 let sendResetTimer = null;
+let isSending = false;
+let lastValidationHitAt = 0;
 
 $('sendBtn').onclick=async()=>{
+  if (isSending) return;
+
   const url=$('webhookUrl').value.trim();
   const sendBtn = $('sendBtn');
   const sendLabel = $('sendBtnLabel');
   const previewWin = $('previewWindow');
+  const now = Date.now();
 
   if(!url){
-    sendBtn.classList.remove('send-error');
-    void sendBtn.offsetWidth;
-    sendBtn.classList.add('send-error');
-    setTimeout(()=>sendBtn.classList.remove('send-error'), 450);
+    highlightInputField($('webhookUrl'));
+    if (now - lastValidationHitAt > 650) {
+      lastValidationHitAt = now;
+      sendBtn.classList.remove('send-error');
+      void sendBtn.offsetWidth;
+      sendBtn.classList.add('send-error');
+      setTimeout(()=>sendBtn.classList.remove('send-error'), 450);
+      setStatus('Please select a server channel or enter a webhook URL',true);
+    }
     showToast('Select a channel or paste a Webhook URL first', 'error');
-    return setStatus('Please select a server channel or enter a webhook URL',true);
+    return;
   }
 
   const { payload, hasContent } = buildDiscordPayload();
   if(!hasContent){
-    sendBtn.classList.remove('send-error');
-    void sendBtn.offsetWidth;
-    sendBtn.classList.add('send-error');
-    setTimeout(()=>sendBtn.classList.remove('send-error'), 450);
+    highlightInputField($('content'));
+    if (now - lastValidationHitAt > 650) {
+      lastValidationHitAt = now;
+      sendBtn.classList.remove('send-error');
+      void sendBtn.offsetWidth;
+      sendBtn.classList.add('send-error');
+      setTimeout(()=>sendBtn.classList.remove('send-error'), 450);
+      setStatus('Please type a message or add embed content before sending.', true);
+    }
     showToast('Add a message or embed content before sending', 'error');
-    return setStatus('Please type a message or add embed content before sending.', true);
+    return;
   }
 
+  isSending = true;
   if (sendResetTimer) clearTimeout(sendResetTimer);
   sendBtn.classList.remove('sent-success', 'send-error');
   sendBtn.classList.add('sending');
@@ -2196,6 +2263,8 @@ $('sendBtn').onclick=async()=>{
       sendBtn.classList.remove('send-error');
       sendLabel.textContent = 'Send Message';
     }, 1800);
+  }finally{
+    isSending = false;
   }
 };
 
