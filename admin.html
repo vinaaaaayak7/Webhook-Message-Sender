@@ -159,6 +159,11 @@
     font-family:inherit;
     transition:border-color 0.2s ease, box-shadow 0.2s ease;
   }
+  input:disabled{
+    opacity:0.7;
+    cursor:not-allowed;
+    background:rgba(17,25,44,0.65);
+  }
   input:focus, select:focus, textarea:focus{
     border-color:var(--accent-start);
     box-shadow:0 0 0 3px rgba(90,141,238,0.18);
@@ -169,6 +174,23 @@
     font-weight:700;
     color:var(--muted);
     margin-bottom:5px;
+  }
+
+  .checkbox-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:12.5px;
+    color:#dce4f2;
+    cursor:pointer;
+    user-select:none;
+  }
+  .checkbox-row input[type="checkbox"]{
+    width:16px;
+    height:16px;
+    margin:0;
+    accent-color:var(--accent-start);
+    cursor:pointer;
   }
 
   /* Gate Screen (Loading / Unauthorized) */
@@ -256,6 +278,11 @@
   .grid-2{
     display:grid;
     grid-template-columns:1fr 1fr;
+    gap:18px;
+  }
+  .grid-mail{
+    display:grid;
+    grid-template-columns:1.45fr 1fr;
     gap:18px;
   }
   .card{
@@ -371,6 +398,9 @@
   }
   .badge-user{background:rgba(90,141,238,0.2); color:#8ab4ff;}
   .badge-guild{background:rgba(164,92,247,0.2); color:#d29eff;}
+  .badge-sent{background:rgba(0,230,118,0.16); color:var(--success); border:1px solid rgba(0,230,118,0.3);}
+  .badge-failed{background:rgba(255,77,109,0.16); color:#ff7593; border:1px solid rgba(255,77,109,0.3);}
+  .badge-warn{background:rgba(255,171,0,0.16); color:var(--warning); border:1px solid rgba(255,171,0,0.3);}
 
   .toast-container{
     position:fixed;
@@ -394,7 +424,7 @@
 
   @media (max-width:900px){
     .stats-grid{grid-template-columns:repeat(2, 1fr);}
-    .grid-2{grid-template-columns:1fr;}
+    .grid-2, .grid-mail{grid-template-columns:1fr;}
   }
   @media (max-width:540px){
     .stats-grid{grid-template-columns:1fr;}
@@ -413,7 +443,7 @@
       <div class="brand-badge">NX</div>
       <div>
         <h1>Nirvex Admin Control Center</h1>
-        <p>Owner-Only Bot, Server, Security & Studio Management</p>
+        <p>Owner-Only Bot, Server, Security, Mail & Studio Management</p>
       </div>
     </div>
 
@@ -456,19 +486,20 @@
         <div class="stat-sub" id="statBlocked">0 Blocked IDs</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Ticket Transcripts</div>
-        <div class="stat-val" id="statTranscripts">0</div>
-        <div class="stat-sub">Saved HTML Archives</div>
+        <div class="stat-label">Official Mail Desk</div>
+        <div class="stat-val" id="statEmailsSent">0</div>
+        <div class="stat-sub" id="statMailFrom">help@nirvexstudio.space</div>
       </div>
     </div>
 
     <!-- TABS -->
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="tabOverview">⚙️ Bot & Controls</button>
+      <button type="button" class="tab-btn" data-tab="tabMail">✉️ Mail Studio (<span id="tabMailCount">0</span>)</button>
       <button type="button" class="tab-btn" data-tab="tabServers">🌐 Servers (<span id="tabGuildCount">0</span>)</button>
       <button type="button" class="tab-btn" data-tab="tabSecurity">🛡️ Security & Logs</button>
       <button type="button" class="tab-btn" data-tab="tabStudio">🎨 Banner & Templates</button>
-      <button type="button" class="tab-btn" data-tab="tabTranscripts">🎫 Transcripts</button>
+      <button type="button" class="tab-btn" data-tab="tabTranscripts">🎫 Transcripts (<span id="tabTranscriptCount">0</span>)</button>
     </div>
 
     <!-- TAB 1: BOT & CONTROLS -->
@@ -521,7 +552,139 @@
       </div>
     </div>
 
-    <!-- TAB 2: CONNECTED SERVERS -->
+    <!-- TAB 2: MAIL STUDIO (help@nirvexstudio.space) -->
+    <div class="tab-pane" id="tabMail">
+      <div class="grid-mail" style="margin-bottom:18px;">
+        <!-- Compose Email Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">✉️ Send Official Email</h3>
+            <span id="smtpStatusBadge" class="badge badge-warn">Checking SMTP...</span>
+          </div>
+
+          <div class="inline-fields form-row">
+            <div>
+              <label>From Address</label>
+              <input type="text" id="mailFromDisplay" value="help@nirvexstudio.space" disabled />
+            </div>
+            <div>
+              <label>Sender Display Name</label>
+              <input type="text" id="mailFromName" value="Nirvex Studio" placeholder="Nirvex Studio" />
+            </div>
+          </div>
+
+          <div class="inline-fields form-row">
+            <div>
+              <label>Recipient (To) — comma-separated *</label>
+              <input type="text" id="mailTo" placeholder="client@example.com, user@domain.com" />
+            </div>
+            <div>
+              <label>Reply-To (Optional)</label>
+              <input type="email" id="mailReplyTo" placeholder="support@nirvexstudio.space" />
+            </div>
+          </div>
+
+          <div class="inline-fields form-row">
+            <div>
+              <label>CC (Optional)</label>
+              <input type="text" id="mailCc" placeholder="cc@example.com" />
+            </div>
+            <div>
+              <label>BCC (Optional)</label>
+              <input type="text" id="mailBcc" placeholder="bcc@example.com" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label>Subject *</label>
+            <input type="text" id="mailSubject" placeholder="Official response from Nirvex Studio" />
+          </div>
+
+          <div class="form-row">
+            <label>Message Body *</label>
+            <textarea id="mailBody" rows="6" placeholder="Write your message here..."></textarea>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:6px;">
+            <label class="checkbox-row" style="margin:0;">
+              <input type="checkbox" id="mailUseTemplate" checked />
+              <span>Use Nirvex Studio Branded HTML Email Card</span>
+            </label>
+            <button type="button" class="btn btn-primary" id="sendMailBtn">📨 Send Email Now</button>
+          </div>
+        </div>
+
+        <!-- SMTP Configuration Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🔧 SMTP Server Settings</h3>
+          </div>
+
+          <div class="form-row">
+            <label>From Email</label>
+            <input type="email" id="cfgFromEmail" value="help@nirvexstudio.space" />
+          </div>
+
+          <div class="form-row">
+            <label>SMTP Host (Ateex Cloud / cPanel)</label>
+            <input type="text" id="cfgSmtpHost" value="smartweb.ateex.cloud" />
+          </div>
+
+          <div class="inline-fields form-row">
+            <div>
+              <label>SMTP Port</label>
+              <input type="number" id="cfgSmtpPort" value="465" />
+            </div>
+            <div>
+              <label>Default Sender Name</label>
+              <input type="text" id="cfgFromName" value="Nirvex Studio" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label>SMTP Username</label>
+            <input type="text" id="cfgSmtpUser" value="help@nirvexstudio.space" />
+          </div>
+
+          <div class="form-row">
+            <label>SMTP Password (leave blank to keep saved)</label>
+            <input type="password" id="cfgSmtpPass" placeholder="••••••••••••" />
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+            <button type="button" class="btn btn-success" id="saveEmailCfgBtn">💾 Save SMTP Config</button>
+            <button type="button" class="btn btn-ghost" id="testSmtpBtn">🔌 Test SMTP</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dispatched Email Logs -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">📬 Dispatched Email Logs</h3>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="text" id="mailLogSearch" placeholder="Search recipient or subject..." style="max-width:210px;padding:6px 10px;font-size:12px;" />
+            <button type="button" class="btn btn-danger btn-sm" id="clearMailLogsBtn">Clear Mail Logs</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Recipient</th>
+                <th>Subject</th>
+                <th>Sent By</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="mailLogsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: CONNECTED SERVERS -->
     <div class="tab-pane" id="tabServers">
       <div class="card">
         <div class="card-header">
@@ -532,7 +695,7 @@
       </div>
     </div>
 
-    <!-- TAB 3: SECURITY & LOGS -->
+    <!-- TAB 4: SECURITY & LOGS -->
     <div class="tab-pane" id="tabSecurity">
       <div class="grid-2">
         <div class="card">
@@ -586,7 +749,7 @@
       </div>
     </div>
 
-    <!-- TAB 4: BANNER & GLOBAL TEMPLATES -->
+    <!-- TAB 5: BANNER & GLOBAL TEMPLATES -->
     <div class="tab-pane" id="tabStudio">
       <div class="grid-2">
         <div class="card">
@@ -636,7 +799,7 @@
       </div>
     </div>
 
-    <!-- TAB 5: TICKET TRANSCRIPTS -->
+    <!-- TAB 6: TICKET TRANSCRIPTS -->
     <div class="tab-pane" id="tabTranscripts">
       <div class="card">
         <div class="card-header">
@@ -661,6 +824,7 @@ const $ = id => document.getElementById(id);
 let discordAccessToken = localStorage.getItem('nirvex_discord_token') || null;
 let cachedGuilds = [];
 let cachedLogs = [];
+let cachedMailLogs = [];
 
 function escapeHtml(s = '') {
   return String(s)
@@ -678,7 +842,7 @@ function showToast(msg, type = 'info') {
   const icon = type === 'success' ? '✅' : type === 'error' ? '⚠️' : '🔔';
   el.textContent = `${icon} ${msg}`;
   c.appendChild(el);
-  setTimeout(() => el.remove(), 3200);
+  setTimeout(() => el.remove(), 3500);
 }
 
 function getDiscordAuthUrl() {
@@ -749,6 +913,46 @@ function formatUptime(sec) {
   if (d > 0) return `${d}d ${h}h ${m}m`;
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m ${s % 60}s`;
+}
+
+// ============================================================
+// MAIL LOGS RENDER + FILTER
+// ============================================================
+function renderMailLogs(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const tbody = $('mailLogsTableBody');
+  const filtered = (cachedMailLogs || []).filter(m =>
+    !q ||
+    (m.to || '').toLowerCase().includes(q) ||
+    (m.subject || '').toLowerCase().includes(q) ||
+    (m.sent_by || '').toLowerCase().includes(q)
+  );
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No dispatched email logs yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.slice().reverse().map(m => `
+    <tr>
+      <td>
+        ${m.status === 'sent'
+          ? `<span class="badge badge-sent">SENT</span>`
+          : `<span class="badge badge-failed" title="${escapeHtml(m.error || 'Failed')}">FAILED</span>`
+        }
+      </td>
+      <td>
+        <b>${escapeHtml(m.to || '')}</b>
+        ${m.cc ? `<br><span style="color:var(--muted);font-size:11px;">CC: ${escapeHtml(m.cc)}</span>` : ''}
+      </td>
+      <td>
+        ${escapeHtml(m.subject || '')}
+        ${m.error ? `<br><span style="color:#ff7593;font-size:11px;">${escapeHtml(m.error)}</span>` : ''}
+      </td>
+      <td style="color:var(--muted);font-size:11.5px;">${escapeHtml(m.sent_by || '')}</td>
+      <td style="color:var(--muted);font-size:11.5px;">${escapeHtml(m.time || '')}</td>
+    </tr>
+  `).join('');
 }
 
 // ============================================================
@@ -1033,9 +1237,36 @@ async function loadDashboard() {
     $('statLogs').textContent = (data.logs || []).length;
     const blockedTotal = (data.blocked?.users?.length || 0) + (data.blocked?.guilds?.length || 0);
     $('statBlocked').textContent = `${blockedTotal} Blocked IDs`;
-    $('statTranscripts').textContent = (data.transcripts || []).length;
     $('tabGuildCount').textContent = data.stats.guild_count;
+    $('tabTranscriptCount').textContent = (data.transcripts || []).length;
     $('ownerIdsDisplay').textContent = (data.owner_ids || []).join(', ');
+
+    // Email Config & Stats
+    const ec = data.email_config || {};
+    const fromEmail = ec.from_email || 'help@nirvexstudio.space';
+    cachedMailLogs = data.email_logs || [];
+    const sentCount = cachedMailLogs.filter(m => m.status === 'sent').length;
+
+    $('statEmailsSent').textContent = sentCount;
+    $('statMailFrom').textContent = fromEmail;
+    $('tabMailCount').textContent = cachedMailLogs.length;
+
+    $('mailFromDisplay').value = fromEmail;
+    $('mailFromName').value = ec.from_name || 'Nirvex Studio';
+    $('cfgFromEmail').value = fromEmail;
+    $('cfgFromName').value = ec.from_name || 'Nirvex Studio';
+    $('cfgSmtpHost').value = ec.smtp_host || 'smartweb.ateex.cloud';
+    $('cfgSmtpPort').value = ec.smtp_port || 465;
+    $('cfgSmtpUser').value = ec.smtp_user || fromEmail;
+
+    const smtpBadge = $('smtpStatusBadge');
+    if (ec.has_password) {
+      smtpBadge.className = 'badge badge-sent';
+      smtpBadge.textContent = '🟢 SMTP Ready';
+    } else {
+      smtpBadge.className = 'badge badge-failed';
+      smtpBadge.textContent = '⚠️ SMTP Password Missing';
+    }
 
     if (data.presence) {
       $('presenceStatus').value = data.presence.status || 'online';
@@ -1050,6 +1281,7 @@ async function loadDashboard() {
 
     cachedGuilds = data.guilds || [];
     cachedLogs = data.logs || [];
+    renderMailLogs($('mailLogSearch').value);
     renderServers($('serverSearch').value);
     renderBlocked(data.blocked || { users: [], guilds: [] });
     renderLogs($('logSearch').value);
@@ -1101,6 +1333,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 
 $('serverSearch').addEventListener('input', e => renderServers(e.target.value));
 $('logSearch').addEventListener('input', e => renderLogs(e.target.value));
+$('mailLogSearch').addEventListener('input', e => renderMailLogs(e.target.value));
 $('logoutAdminBtn').addEventListener('click', logoutSession);
 
 $('refreshAllBtn').addEventListener('click', () => {
@@ -1110,6 +1343,98 @@ $('refreshAllBtn').addEventListener('click', () => {
   });
 });
 
+// ============================================================
+// MAIL STUDIO EVENT HANDLERS
+// ============================================================
+$('sendMailBtn').addEventListener('click', () => {
+  const to = $('mailTo').value.trim();
+  const subject = $('mailSubject').value.trim();
+  const body = $('mailBody').value.trim();
+
+  if (!to || !subject || !body) {
+    return showToast('Recipient, Subject, and Message Body are required.', 'error');
+  }
+
+  withButtonLock($('sendMailBtn'), async () => {
+    const prevText = $('sendMailBtn').textContent;
+    $('sendMailBtn').textContent = '⏳ Sending...';
+    try {
+      await adminFetch('/api/admin/email/send', {
+        method: 'POST',
+        body: JSON.stringify({
+          to,
+          cc: $('mailCc').value.trim(),
+          bcc: $('mailBcc').value.trim(),
+          reply_to: $('mailReplyTo').value.trim(),
+          from_name: $('mailFromName').value.trim(),
+          subject,
+          body,
+          use_template: $('mailUseTemplate').checked
+        })
+      });
+      $('mailSubject').value = '';
+      $('mailBody').value = '';
+      showToast('Email dispatched from help@nirvexstudio.space!', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+      await loadDashboard();
+    } finally {
+      $('sendMailBtn').textContent = prevText;
+    }
+  });
+});
+
+$('saveEmailCfgBtn').addEventListener('click', () => {
+  withButtonLock($('saveEmailCfgBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/email/config', {
+        method: 'POST',
+        body: JSON.stringify({
+          from_email: $('cfgFromEmail').value.trim(),
+          from_name: $('cfgFromName').value.trim(),
+          smtp_host: $('cfgSmtpHost').value.trim(),
+          smtp_port: $('cfgSmtpPort').value.trim(),
+          smtp_user: $('cfgSmtpUser').value.trim(),
+          smtp_pass: $('cfgSmtpPass').value.trim()
+        })
+      });
+      $('cfgSmtpPass').value = '';
+      showToast('SMTP settings saved!', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+$('testSmtpBtn').addEventListener('click', () => {
+  withButtonLock($('testSmtpBtn'), async () => {
+    try {
+      const res = await adminFetch('/api/admin/email/test', { method: 'POST' });
+      showToast(res.message || 'SMTP connection successful!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+$('clearMailLogsBtn').addEventListener('click', () => {
+  if (!confirm('Clear all dispatched email logs?')) return;
+  withButtonLock($('clearMailLogsBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/email/logs/clear', { method: 'POST' });
+      showToast('Email logs cleared', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+// ============================================================
+// EXISTING BOT / SECURITY / STUDIO HANDLERS
+// ============================================================
 $('savePresenceBtn').addEventListener('click', () => {
   withButtonLock($('savePresenceBtn'), async () => {
     try {
