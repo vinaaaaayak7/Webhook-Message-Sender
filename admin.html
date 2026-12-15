@@ -4,128 +4,329 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Admin Control Center — Nirvex Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#080c17;
-    --panel:rgba(255,255,255,0.035);
-    --card:rgba(19,26,44,0.78);
-    --card-border:rgba(255,255,255,0.08);
-    --muted:#9aa6ba;
-    --accent-start:#5a8dee;
-    --accent-end:#a45cf7;
+    --bg:#060913;
+    --bg-elevated:#0b101f;
+    --sidebar:rgba(11,16,31,0.86);
+    --card:rgba(15,22,40,0.76);
+    --card-hover:rgba(20,29,52,0.88);
+    --border:rgba(255,255,255,0.08);
+    --border-strong:rgba(255,255,255,0.14);
+    --text:#f1f5fd;
+    --muted:#8e9bb5;
+    --dim:#5f6c85;
+    --accent-1:#5a8dee;
+    --accent-2:#9b5cf6;
+    --accent-pink:#ff3b7f;
     --discord:#5865F2;
     --success:#00e676;
     --warning:#ffab00;
     --danger:#ff4d6d;
-    --ease-out-expo:cubic-bezier(0.16, 1, 0.3, 1);
+    --radius-lg:18px;
+    --radius-md:12px;
+    --radius-sm:9px;
     --ease-spring:cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-smooth:cubic-bezier(0.16, 1, 0.3, 1);
   }
+
   *{box-sizing:border-box}
+  html,body{height:100%}
   body{
     margin:0;
-    font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
-    background:linear-gradient(135deg,#070b14 0%, #10182b 55%, #0b1120 100%);
+    font-family:'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      radial-gradient(circle at 12% 10%, rgba(90,141,238,0.16), transparent 38%),
+      radial-gradient(circle at 88% 85%, rgba(155,92,246,0.16), transparent 42%);
+    background-size:24px 24px, 100% 100%, 100% 100%;
     background-attachment:fixed;
-    color:#eef3fb;
+    color:var(--text);
     -webkit-font-smoothing:antialiased;
-    min-height:100vh;
     overflow-x:hidden;
   }
 
-  .bg-orb{
-    position:fixed;
-    border-radius:50%;
-    filter:blur(95px);
-    opacity:0.24;
-    pointer-events:none;
-    z-index:0;
-  }
-  .bg-orb-1{width:420px;height:420px;background:radial-gradient(circle,#5a8dee,transparent 70%);top:-110px;left:-90px;}
-  .bg-orb-2{width:460px;height:460px;background:radial-gradient(circle,#a45cf7,transparent 70%);bottom:-130px;right:-100px;}
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:999px}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.22)}
 
-  .container{
-    position:relative;
-    z-index:1;
-    max-width:1240px;
-    margin:0 auto;
-    padding:22px 18px 48px;
-  }
+  .mono{font-family:'JetBrains Mono', monospace}
 
-  /* Top Navigation Bar */
-  .topbar{
+  /* Gate View (Login / Error) */
+  .gate-wrapper{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .gate-card{
+    width:100%;
+    max-width:460px;
     background:var(--card);
-    backdrop-filter:blur(16px);
-    border:1px solid rgba(88,101,242,0.32);
-    border-radius:16px;
-    padding:14px 18px;
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    justify-content:space-between;
-    gap:12px;
-    box-shadow:0 10px 32px rgba(0,0,0,0.35);
-    margin-bottom:20px;
+    backdrop-filter:blur(22px);
+    border:1px solid var(--border-strong);
+    border-radius:22px;
+    padding:36px 28px;
+    text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08);
+    animation:fadeSlideUp 0.4s var(--ease-smooth);
   }
-  .brand{
+  .gate-logo{
+    width:54px;
+    height:54px;
+    margin:0 auto 16px;
+    border-radius:16px;
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    font-size:20px;
+    box-shadow:0 10px 28px rgba(90,141,238,0.4);
+  }
+  .gate-card h2{margin:0 0 8px;font-size:21px;font-weight:800;letter-spacing:-0.3px}
+  .gate-card p{margin:0 0 22px;font-size:13.5px;color:var(--muted);line-height:1.6}
+
+  /* App Shell Layout */
+  .app-shell{
+    display:none;
+    min-height:100vh;
+  }
+  .app-shell.visible{
+    display:grid;
+    grid-template-columns:256px 1fr;
+  }
+
+  /* Sidebar */
+  .sidebar{
+    position:sticky;
+    top:0;
+    height:100vh;
+    background:var(--sidebar);
+    backdrop-filter:blur(20px);
+    border-right:1px solid var(--border);
+    padding:20px 14px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    z-index:20;
+  }
+  .brand-box{
     display:flex;
     align-items:center;
     gap:12px;
+    padding:6px 10px 18px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:16px;
   }
   .brand-badge{
     width:38px;
     height:38px;
     border-radius:11px;
-    background:linear-gradient(135deg,var(--accent-start),var(--accent-end));
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
     display:flex;
     align-items:center;
     justify-content:center;
     font-weight:800;
-    font-size:16px;
-    box-shadow:0 6px 18px rgba(90,141,238,0.4);
+    font-size:15px;
+    color:#fff;
+    flex-shrink:0;
+    box-shadow:0 6px 18px rgba(90,141,238,0.38);
   }
-  .brand h1{
-    margin:0;
-    font-size:18px;
+  .brand-title{
+    font-size:15px;
     font-weight:800;
-    background:linear-gradient(90deg,#7aa8ff,#c084fc);
+    letter-spacing:-0.2px;
+    background:linear-gradient(90deg,#fff,#b9ceff);
     -webkit-background-clip:text;
     -webkit-text-fill-color:transparent;
   }
-  .brand p{
-    margin:2px 0 0;
-    font-size:12px;
+  .brand-sub{
+    font-size:11px;
     color:var(--muted);
+    font-weight:600;
+    margin-top:1px;
   }
 
-  .top-actions{
+  .nav-group-label{
+    font-size:10.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.8px;
+    color:var(--dim);
+    padding:10px 12px 6px;
+  }
+  .nav-list{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .nav-item{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:10px 12px;
+    border-radius:11px;
+    border:1px solid transparent;
+    background:transparent;
+    color:var(--muted);
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:inherit;
+    transition:all 0.18s ease;
+    text-align:left;
+  }
+  .nav-item-left{
     display:flex;
     align-items:center;
     gap:10px;
-    flex-wrap:wrap;
+    min-width:0;
   }
-  .admin-pill{
-    display:none;
-    align-items:center;
-    gap:9px;
-    background:rgba(255,255,255,0.055);
-    border:1px solid rgba(255,255,255,0.1);
-    padding:5px 12px 5px 6px;
-    border-radius:999px;
-    font-size:12px;
+  .nav-item svg{
+    width:17px;
+    height:17px;
+    flex-shrink:0;
+    opacity:0.8;
+    transition:opacity 0.18s ease, transform 0.18s ease;
+  }
+  .nav-item:hover{
+    background:rgba(255,255,255,0.045);
+    color:#fff;
+  }
+  .nav-item:hover svg{opacity:1}
+  .nav-item.active{
+    background:linear-gradient(90deg, rgba(90,141,238,0.18), rgba(155,92,246,0.12));
+    border-color:rgba(90,141,238,0.35);
+    color:#fff;
     font-weight:700;
+    box-shadow:0 4px 16px rgba(0,0,0,0.2);
   }
-  .admin-pill img{
-    width:26px;
-    height:26px;
+  .nav-item.active svg{
+    opacity:1;
+    color:#8ab4ff;
+  }
+  .nav-pill{
+    font-size:11px;
+    font-weight:700;
+    padding:2px 7px;
+    border-radius:999px;
+    background:rgba(255,255,255,0.07);
+    color:#cfd8e8;
+  }
+  .nav-item.active .nav-pill{
+    background:rgba(90,141,238,0.3);
+    color:#fff;
+  }
+
+  .sidebar-footer{
+    border-top:1px solid var(--border);
+    padding-top:14px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .admin-profile-card{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:8px 10px;
+    border-radius:12px;
+    background:rgba(255,255,255,0.035);
+    border:1px solid var(--border);
+  }
+  .admin-profile-card img{
+    width:32px;
+    height:32px;
     border-radius:50%;
     border:1.5px solid var(--success);
+    object-fit:cover;
+  }
+  .admin-profile-info{min-width:0;flex:1}
+  .admin-profile-name{
+    font-size:12.5px;
+    font-weight:700;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .admin-profile-role{
+    font-size:10.5px;
+    color:var(--success);
+    font-weight:600;
+  }
+
+  /* Main Workspace */
+  .main-area{
+    padding:22px 26px 54px;
+    max-width:1320px;
+    width:100%;
+    margin:0 auto;
+  }
+
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-bottom:22px;
+    padding-bottom:16px;
+    border-bottom:1px solid var(--border);
+  }
+  .page-heading h1{
+    margin:0;
+    font-size:21px;
+    font-weight:800;
+    letter-spacing:-0.3px;
+  }
+  .page-heading p{
+    margin:3px 0 0;
+    font-size:12.5px;
+    color:var(--muted);
+  }
+
+  .topbar-controls{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    flex-wrap:wrap;
+  }
+  .live-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:6px 11px;
+    border-radius:999px;
+    background:rgba(0,230,118,0.08);
+    border:1px solid rgba(0,230,118,0.25);
+    font-size:11.5px;
+    font-weight:700;
+    color:var(--success);
+  }
+  .pulse-dot{
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:var(--success);
+    box-shadow:0 0 0 0 rgba(0,230,118,0.7);
+    animation:pulseRing 2s infinite;
   }
 
   /* Buttons & Inputs */
   .btn{
-    padding:9px 14px;
-    border-radius:10px;
-    border:none;
+    padding:8px 14px;
+    border-radius:var(--radius-sm);
+    border:1px solid transparent;
     cursor:pointer;
     font-weight:700;
     font-size:12.5px;
@@ -134,40 +335,60 @@
     justify-content:center;
     gap:7px;
     text-decoration:none;
-    transition:transform 0.18s var(--ease-spring), filter 0.2s ease, background 0.2s ease, opacity 0.2s ease;
     font-family:inherit;
+    transition:transform 0.16s var(--ease-spring), filter 0.18s ease, background 0.18s ease, border-color 0.18s ease;
   }
-  .btn:hover:not(:disabled){transform:translateY(-1.5px); filter:brightness(1.08);}
-  .btn:active:not(:disabled){transform:scale(0.96);}
-  .btn:disabled{opacity:0.55; cursor:not-allowed;}
-  .btn-primary{background:linear-gradient(90deg,var(--accent-start),var(--accent-end)); color:#fff; box-shadow:0 6px 18px rgba(90,141,238,0.35);}
-  .btn-discord{background:var(--discord); color:#fff;}
-  .btn-ghost{background:rgba(255,255,255,0.06); color:#dce4f2; border:1px solid rgba(255,255,255,0.1);}
-  .btn-success{background:rgba(0,230,118,0.15); color:var(--success); border:1px solid rgba(0,230,118,0.35);}
-  .btn-danger{background:rgba(255,77,109,0.15); color:#ff7593; border:1px solid rgba(255,77,109,0.32);}
-  .btn-sm{padding:6px 10px; font-size:11.5px; border-radius:8px;}
+  .btn svg{width:15px;height:15px;flex-shrink:0}
+  .btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08)}
+  .btn:active:not(:disabled){transform:scale(0.97)}
+  .btn:disabled{opacity:0.5;cursor:not-allowed}
+  .btn-primary{
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
+    color:#fff;
+    box-shadow:0 6px 18px rgba(90,141,238,0.3);
+  }
+  .btn-discord{background:var(--discord);color:#fff}
+  .btn-ghost{
+    background:rgba(255,255,255,0.045);
+    color:#dce4f2;
+    border-color:var(--border-strong);
+  }
+  .btn-ghost:hover:not(:disabled){background:rgba(255,255,255,0.08)}
+  .btn-success{
+    background:rgba(0,230,118,0.13);
+    color:var(--success);
+    border-color:rgba(0,230,118,0.32);
+  }
+  .btn-danger{
+    background:rgba(255,77,109,0.13);
+    color:#ff7b96;
+    border-color:rgba(255,77,109,0.3);
+  }
+  .btn-sm{padding:5px 10px;font-size:11.5px;border-radius:7px}
+  .btn-xs{padding:4px 8px;font-size:11px;border-radius:6px}
 
   input, select, textarea{
     width:100%;
     padding:9px 12px;
-    border-radius:9px;
-    background:#11192c;
-    border:1px solid rgba(255,255,255,0.11);
-    color:#fff;
+    border-radius:var(--radius-sm);
+    background:#0c1222;
+    border:1px solid var(--border-strong);
+    color:var(--text);
     font-size:13px;
     outline:none;
     font-family:inherit;
-    transition:border-color 0.2s ease, box-shadow 0.2s ease;
+    transition:border-color 0.18s ease, box-shadow 0.18s ease;
   }
   input:disabled{
-    opacity:0.7;
+    opacity:0.68;
     cursor:not-allowed;
-    background:rgba(17,25,44,0.65);
+    background:rgba(12,18,34,0.55);
   }
   input:focus, select:focus, textarea:focus{
-    border-color:var(--accent-start);
+    border-color:var(--accent-1);
     box-shadow:0 0 0 3px rgba(90,141,238,0.18);
   }
+  textarea{resize:vertical;line-height:1.55}
   label{
     display:block;
     font-size:11.5px;
@@ -189,92 +410,84 @@
     width:16px;
     height:16px;
     margin:0;
-    accent-color:var(--accent-start);
+    accent-color:var(--accent-1);
     cursor:pointer;
   }
 
-  /* Gate Screen (Loading / Unauthorized) */
-  .gate-card{
-    max-width:480px;
-    margin:60px auto;
-    background:var(--card);
-    backdrop-filter:blur(16px);
-    border:1px solid var(--card-border);
-    border-radius:18px;
-    padding:30px 24px;
-    text-align:center;
-    box-shadow:0 16px 40px rgba(0,0,0,0.45);
-  }
-  .gate-icon{
-    font-size:38px;
-    margin-bottom:10px;
-  }
-  .gate-card h2{margin:0 0 8px; font-size:20px;}
-  .gate-card p{margin:0 0 18px; font-size:13.5px; color:var(--muted); line-height:1.5;}
-
-  /* Stats Grid */
+  /* KPI Stats Strip */
   .stats-grid{
     display:grid;
     grid-template-columns:repeat(4, 1fr);
     gap:14px;
-    margin-bottom:18px;
+    margin-bottom:22px;
   }
   .stat-card{
+    position:relative;
     background:var(--card);
-    border:1px solid var(--card-border);
-    border-radius:15px;
+    border:1px solid var(--border);
+    border-radius:16px;
     padding:16px 18px;
-    backdrop-filter:blur(14px);
+    backdrop-filter:blur(16px);
+    overflow:hidden;
+    transition:transform 0.2s ease, border-color 0.2s ease;
+  }
+  .stat-card:hover{
+    transform:translateY(-2px);
+    border-color:var(--border-strong);
+  }
+  .stat-card::before{
+    content:"";
+    position:absolute;
+    top:0;left:0;right:0;
+    height:2px;
+    background:linear-gradient(90deg,var(--accent-1),var(--accent-2));
+    opacity:0.75;
+  }
+  .stat-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
   }
   .stat-label{
     font-size:11px;
     font-weight:700;
     text-transform:uppercase;
-    letter-spacing:0.6px;
+    letter-spacing:0.65px;
     color:var(--muted);
   }
+  .stat-icon{
+    width:28px;
+    height:28px;
+    border-radius:8px;
+    background:rgba(90,141,238,0.12);
+    color:#8ab4ff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .stat-icon svg{width:15px;height:15px}
   .stat-val{
     font-size:24px;
     font-weight:800;
-    margin-top:6px;
-    color:#fff;
+    margin-top:8px;
+    letter-spacing:-0.4px;
   }
   .stat-sub{
     font-size:11.5px;
     color:var(--success);
     margin-top:4px;
+    font-weight:600;
   }
 
-  /* Navigation Tabs */
-  .tabs{
-    display:flex;
-    gap:8px;
-    flex-wrap:wrap;
-    margin-bottom:18px;
+  /* Tab Panes */
+  .tab-pane{
+    display:none;
+    animation:fadeSlideUp 0.28s var(--ease-smooth);
   }
-  .tab-btn{
-    padding:9px 15px;
-    border-radius:10px;
-    border:1px solid rgba(255,255,255,0.09);
-    background:rgba(255,255,255,0.04);
-    color:#cfd8e8;
-    font-size:13px;
-    font-weight:700;
-    cursor:pointer;
-    transition:all 0.2s ease;
-  }
-  .tab-btn:hover{border-color:var(--accent-start); color:#fff;}
-  .tab-btn.active{
-    background:linear-gradient(90deg,var(--accent-start),var(--accent-end));
-    border-color:transparent;
-    color:#fff;
-    box-shadow:0 4px 16px rgba(90,141,238,0.35);
-  }
+  .tab-pane.active{display:block}
 
-  .tab-pane{display:none;}
-  .tab-pane.active{display:block;}
-
-  /* Panels & Layouts */
+  /* Grids & Cards */
   .grid-2{
     display:grid;
     grid-template-columns:1fr 1fr;
@@ -282,38 +495,147 @@
   }
   .grid-mail{
     display:grid;
-    grid-template-columns:1.45fr 1fr;
+    grid-template-columns:1.35fr 1fr;
     gap:18px;
+    align-items:start;
   }
   .card{
     background:var(--card);
-    border:1px solid var(--card-border);
-    border-radius:16px;
-    padding:18px;
-    backdrop-filter:blur(14px);
-    box-shadow:0 10px 28px rgba(0,0,0,0.32);
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    padding:20px;
+    backdrop-filter:blur(16px);
+    box-shadow:0 12px 32px rgba(0,0,0,0.3);
   }
   .card-header{
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:10px;
-    margin-bottom:14px;
+    margin-bottom:16px;
     flex-wrap:wrap;
   }
   .card-title{
-    font-size:14px;
+    font-size:14.5px;
     font-weight:800;
     margin:0;
     display:flex;
     align-items:center;
     gap:8px;
   }
+  .card-title svg{width:17px;height:17px;color:#8ab4ff}
 
-  .form-row{margin-bottom:12px;}
+  .form-row{margin-bottom:13px}
   .inline-fields{
     display:grid;
     grid-template-columns:1fr 1fr;
+    gap:11px;
+  }
+
+  /* Email Presets Bar */
+  .preset-bar{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    flex-wrap:wrap;
+    margin-bottom:14px;
+    padding-bottom:12px;
+    border-bottom:1px solid var(--border);
+  }
+  .preset-label{
+    font-size:11px;
+    font-weight:700;
+    color:var(--dim);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin-right:4px;
+  }
+
+  /* Live Branded Email Preview */
+  .email-preview-shell{
+    border-radius:14px;
+    background:#090d16;
+    border:1px solid var(--border-strong);
+    padding:14px;
+    margin-bottom:16px;
+  }
+  .email-preview-card{
+    border-radius:12px;
+    background:#131826;
+    border:1px solid #252e47;
+    overflow:hidden;
+    box-shadow:0 8px 24px rgba(0,0,0,0.4);
+  }
+  .email-preview-header{
+    padding:14px 16px;
+    background:linear-gradient(90deg,#ff3b7f,#5865f2);
+    color:#fff;
+  }
+  .email-preview-brand{
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:1.2px;
+    text-transform:uppercase;
+    opacity:0.9;
+  }
+  .email-preview-subj{
+    font-size:15px;
+    font-weight:800;
+    margin-top:3px;
+    word-break:break-word;
+  }
+  .email-preview-body{
+    padding:16px;
+    font-size:13px;
+    line-height:1.6;
+    color:#dbe3f7;
+    white-space:pre-wrap;
+    word-break:break-word;
+    max-height:190px;
+    overflow-y:auto;
+  }
+  .email-preview-footer{
+    padding:10px 16px;
+    background:#0e121e;
+    border-top:1px solid #20283e;
+    font-size:11px;
+    color:#8e9bb5;
+  }
+
+  /* Live Discord Embed Preview */
+  .discord-embed-preview{
+    margin-top:14px;
+    padding:12px 14px;
+    border-radius:8px;
+    background:#2b2d31;
+    border-left:4px solid #5865F2;
+  }
+  .discord-embed-title{
+    font-size:13.5px;
+    font-weight:700;
+    color:#fff;
+    margin-bottom:4px;
+  }
+  .discord-embed-desc{
+    font-size:12.5px;
+    color:#dbdee1;
+    line-height:1.45;
+    white-space:pre-wrap;
+  }
+
+  /* Website Banner Preview */
+  .banner-preview{
+    margin-top:14px;
+    padding:10px 14px;
+    border-radius:10px;
+    background:linear-gradient(90deg, rgba(90,141,238,0.22), rgba(155,92,246,0.22));
+    border:1px solid rgba(90,141,238,0.38);
+    font-size:12.5px;
+    font-weight:600;
+    color:#eef3fb;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
     gap:10px;
   }
 
@@ -322,7 +644,7 @@
     display:flex;
     flex-direction:column;
     gap:9px;
-    max-height:440px;
+    max-height:460px;
     overflow-y:auto;
   }
   .list-row{
@@ -330,22 +652,27 @@
     align-items:center;
     justify-content:space-between;
     gap:12px;
-    padding:10px 12px;
-    border-radius:11px;
-    background:rgba(255,255,255,0.035);
-    border:1px solid rgba(255,255,255,0.06);
+    padding:11px 13px;
+    border-radius:12px;
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--border);
+    transition:background 0.18s ease, border-color 0.18s ease;
+  }
+  .list-row:hover{
+    background:rgba(255,255,255,0.055);
+    border-color:var(--border-strong);
   }
   .row-left{
     display:flex;
     align-items:center;
-    gap:10px;
+    gap:11px;
     min-width:0;
   }
   .guild-icon{
-    width:36px;
-    height:36px;
-    border-radius:10px;
-    background:linear-gradient(135deg,var(--accent-start),var(--accent-end));
+    width:38px;
+    height:38px;
+    border-radius:11px;
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
     display:flex;
     align-items:center;
     justify-content:center;
@@ -367,11 +694,12 @@
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
+    margin-top:2px;
   }
 
   .table-wrap{
     overflow-x:auto;
-    max-height:420px;
+    max-height:430px;
   }
   table{
     width:100%;
@@ -380,134 +708,275 @@
   }
   th, td{
     text-align:left;
-    padding:10px 10px;
-    border-bottom:1px solid rgba(255,255,255,0.07);
+    padding:11px 10px;
+    border-bottom:1px solid var(--border);
   }
   th{
     color:var(--muted);
-    font-size:11px;
+    font-size:10.5px;
+    font-weight:700;
     text-transform:uppercase;
-    letter-spacing:0.5px;
+    letter-spacing:0.6px;
+    position:sticky;
+    top:0;
+    background:#0f1628;
+    z-index:2;
   }
+  tr:hover td{background:rgba(255,255,255,0.02)}
+
   .badge{
-    display:inline-block;
-    padding:2px 8px;
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:3px 9px;
     border-radius:999px;
     font-size:11px;
     font-weight:700;
   }
-  .badge-user{background:rgba(90,141,238,0.2); color:#8ab4ff;}
-  .badge-guild{background:rgba(164,92,247,0.2); color:#d29eff;}
-  .badge-sent{background:rgba(0,230,118,0.16); color:var(--success); border:1px solid rgba(0,230,118,0.3);}
-  .badge-failed{background:rgba(255,77,109,0.16); color:#ff7593; border:1px solid rgba(255,77,109,0.3);}
-  .badge-warn{background:rgba(255,171,0,0.16); color:var(--warning); border:1px solid rgba(255,171,0,0.3);}
+  .badge-user{background:rgba(90,141,238,0.18);color:#8ab4ff}
+  .badge-guild{background:rgba(155,92,246,0.18);color:#d29eff}
+  .badge-sent{background:rgba(0,230,118,0.14);color:var(--success);border:1px solid rgba(0,230,118,0.3)}
+  .badge-failed{background:rgba(255,77,109,0.14);color:#ff7b96;border:1px solid rgba(255,77,109,0.3)}
+  .badge-warn{background:rgba(255,171,0,0.14);color:var(--warning);border:1px solid rgba(255,171,0,0.3)}
 
+  /* Toast Notifications */
   .toast-container{
     position:fixed;
-    bottom:20px;
-    right:20px;
+    bottom:22px;
+    right:22px;
     display:flex;
     flex-direction:column;
     gap:8px;
     z-index:9999;
   }
   .toast{
-    background:rgba(17,24,42,0.95);
-    border:1px solid rgba(255,255,255,0.14);
+    background:rgba(13,19,35,0.96);
+    backdrop-filter:blur(14px);
+    border:1px solid var(--border-strong);
     color:#fff;
-    padding:10px 14px;
-    border-radius:11px;
+    padding:11px 15px;
+    border-radius:12px;
     font-size:13px;
     font-weight:600;
-    box-shadow:0 12px 28px rgba(0,0,0,0.55);
+    box-shadow:0 14px 32px rgba(0,0,0,0.6);
+    animation:fadeSlideUp 0.25s var(--ease-smooth);
   }
 
-  @media (max-width:900px){
-    .stats-grid{grid-template-columns:repeat(2, 1fr);}
-    .grid-2, .grid-mail{grid-template-columns:1fr;}
+  @keyframes fadeSlideUp{
+    from{opacity:0;transform:translateY(8px)}
+    to{opacity:1;transform:translateY(0)}
   }
-  @media (max-width:540px){
-    .stats-grid{grid-template-columns:1fr;}
-    .inline-fields{grid-template-columns:1fr;}
+  @keyframes pulseRing{
+    0%{box-shadow:0 0 0 0 rgba(0,230,118,0.65)}
+    70%{box-shadow:0 0 0 7px rgba(0,230,118,0)}
+    100%{box-shadow:0 0 0 0 rgba(0,230,118,0)}
+  }
+
+  /* Responsive Breakpoints */
+  @media (max-width:1024px){
+    .app-shell.visible{grid-template-columns:1fr}
+    .sidebar{
+      position:static;
+      height:auto;
+      border-right:none;
+      border-bottom:1px solid var(--border);
+      padding:14px 16px;
+    }
+    .brand-box{padding-bottom:12px;margin-bottom:10px}
+    .nav-group-label{display:none}
+    .nav-list{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+    .nav-item{width:auto;white-space:nowrap}
+    .sidebar-footer{flex-direction:row;align-items:center;justify-content:space-between;padding-top:10px}
+    .grid-mail{grid-template-columns:1fr}
+  }
+  @media (max-width:860px){
+    .stats-grid{grid-template-columns:repeat(2, 1fr)}
+    .grid-2{grid-template-columns:1fr}
+    .main-area{padding:18px 14px 40px}
+  }
+  @media (max-width:520px){
+    .stats-grid{grid-template-columns:1fr}
+    .inline-fields{grid-template-columns:1fr}
   }
 </style>
 </head>
 <body>
-<div class="bg-orb bg-orb-1"></div>
-<div class="bg-orb bg-orb-2"></div>
 
-<div class="container">
-  <!-- TOPBAR -->
-  <div class="topbar">
-    <div class="brand">
-      <div class="brand-badge">NX</div>
-      <div>
-        <h1>Nirvex Admin Control Center</h1>
-        <p>Owner-Only Bot, Server, Security, Mail & Studio Management</p>
-      </div>
-    </div>
-
-    <div class="top-actions">
-      <div class="admin-pill" id="adminPill">
-        <img id="adminAvatar" src="" alt="Admin">
-        <span id="adminName">Owner</span>
-      </div>
-      <a href="./index.html" class="btn btn-ghost">← Back to Studio</a>
-      <button type="button" class="btn btn-primary" id="refreshAllBtn" style="display:none;">↻ Refresh</button>
-      <button type="button" class="btn btn-danger" id="logoutAdminBtn" style="display:none;">Logout</button>
-    </div>
-  </div>
-
-  <!-- AUTH / SECURITY GATE -->
+<!-- AUTH / SECURITY GATE -->
+<div id="gateWrapper" class="gate-wrapper">
   <div id="gateView" class="gate-card">
-    <div class="gate-icon" id="gateIcon">🔐</div>
+    <div class="gate-logo" id="gateIcon">NX</div>
     <h2 id="gateTitle">Verifying Owner Session...</h2>
-    <p id="gateDesc">Checking your Discord OAuth2 session and bot ownership permissions.</p>
+    <p id="gateDesc">Authenticating your Discord OAuth2 token and bot ownership credentials.</p>
     <div id="gateActions" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;"></div>
   </div>
+</div>
 
-  <!-- MAIN ADMIN DASHBOARD -->
-  <div id="dashboardView" style="display:none;">
-    <!-- KPI STATS -->
-    <div class="stats-grid">
+<!-- MAIN ADMIN SHELL -->
+<div id="appShell" class="app-shell">
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand-box">
+        <div class="brand-badge">NX</div>
+        <div>
+          <div class="brand-title">Nirvex Studio</div>
+          <div class="brand-sub">Owner Control Center</div>
+        </div>
+      </div>
+
+      <div class="nav-group-label">Operations</div>
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-tab="tabOverview" data-title="Bot & System Controls" data-sub="Manage live presence, slash command sync, and core diagnostics.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Bot & Controls</span>
+          </span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="tabMail" data-title="Official Mail Studio" data-sub="Dispatch branded emails via help@nirvexstudio.space and monitor SMTP logs.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <span>Mail Studio</span>
+          </span>
+          <span class="nav-pill" id="tabMailCount">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="tabServers" data-title="Connected Discord Servers" data-sub="Inspect active guilds, member reach, and manage bot presence.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>Servers</span>
+          </span>
+          <span class="nav-pill" id="tabGuildCount">0</span>
+        </button>
+      </nav>
+
+      <div class="nav-group-label">Moderation & Studio</div>
+      <nav class="nav-list">
+        <button type="button" class="nav-item" data-tab="tabSecurity" data-title="Security & Audit Logs" data-sub="Control user/server access blocklists and monitor webhook sync events.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Security & Logs</span>
+          </span>
+          <span class="nav-pill" id="tabBlockedCount">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="tabStudio" data-title="Web Banner & Global Templates" data-sub="Publish site-wide announcements and global embed templates for Studio users.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Banner & Templates</span>
+          </span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="tabTranscripts" data-title="Ticket HTML Transcripts" data-sub="Preview or delete archived support ticket transcripts stored on your server.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Transcripts</span>
+          </span>
+          <span class="nav-pill" id="tabTranscriptCount">0</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="admin-profile-card">
+        <img id="adminAvatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Owner">
+        <div class="admin-profile-info">
+          <div class="admin-profile-name" id="adminName">Owner</div>
+          <div class="admin-profile-role">Verified Bot Owner</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <a href="./index.html" class="btn btn-ghost btn-sm" style="flex:1;">← Studio</a>
+        <button type="button" class="btn btn-danger btn-sm" id="logoutAdminBtn">Logout</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT WORKSPACE -->
+  <main class="main-area">
+    <!-- TOP HEADER -->
+    <header class="topbar">
+      <div class="page-heading">
+        <h1 id="pageTitle">Bot & System Controls</h1>
+        <p id="pageSub">Manage live presence, slash command sync, and core diagnostics.</p>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="live-chip">
+          <span class="pulse-dot"></span>
+          <span id="liveStatusText">Bot Online</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="autoRefreshBtn" title="Toggle 30s auto-refresh">
+          Auto-Sync: OFF
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="refreshAllBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI TELEMETRY CARDS -->
+    <section class="stats-grid">
       <div class="stat-card">
-        <div class="stat-label">Bot Status & Ping</div>
+        <div class="stat-top">
+          <span class="stat-label">Bot Latency & Uptime</span>
+          <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </span>
+        </div>
         <div class="stat-val" id="statPing">-- ms</div>
         <div class="stat-sub" id="statUptime">Uptime: --</div>
       </div>
+
       <div class="stat-card">
-        <div class="stat-label">Connected Servers</div>
+        <div class="stat-top">
+          <span class="stat-label">Connected Servers</span>
+          <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+        </div>
         <div class="stat-val" id="statGuilds">0</div>
         <div class="stat-sub" id="statMembers">0 Total Members</div>
       </div>
+
       <div class="stat-card">
-        <div class="stat-label">Webhook Activity</div>
+        <div class="stat-top">
+          <span class="stat-label">Webhook Syncs</span>
+          <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </span>
+        </div>
         <div class="stat-val" id="statLogs">0</div>
         <div class="stat-sub" id="statBlocked">0 Blocked IDs</div>
       </div>
+
       <div class="stat-card">
-        <div class="stat-label">Official Mail Desk</div>
+        <div class="stat-top">
+          <span class="stat-label">Official Mail Desk</span>
+          <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </span>
+        </div>
         <div class="stat-val" id="statEmailsSent">0</div>
         <div class="stat-sub" id="statMailFrom">help@nirvexstudio.space</div>
       </div>
-    </div>
+    </section>
 
-    <!-- TABS -->
-    <div class="tabs">
-      <button type="button" class="tab-btn active" data-tab="tabOverview">⚙️ Bot & Controls</button>
-      <button type="button" class="tab-btn" data-tab="tabMail">✉️ Mail Studio (<span id="tabMailCount">0</span>)</button>
-      <button type="button" class="tab-btn" data-tab="tabServers">🌐 Servers (<span id="tabGuildCount">0</span>)</button>
-      <button type="button" class="tab-btn" data-tab="tabSecurity">🛡️ Security & Logs</button>
-      <button type="button" class="tab-btn" data-tab="tabStudio">🎨 Banner & Templates</button>
-      <button type="button" class="tab-btn" data-tab="tabTranscripts">🎫 Transcripts (<span id="tabTranscriptCount">0</span>)</button>
-    </div>
-
-    <!-- TAB 1: BOT & CONTROLS -->
+    <!-- ============================================================ -->
+    <!-- TAB 1: BOT & CONTROLS                                        -->
+    <!-- ============================================================ -->
     <div class="tab-pane active" id="tabOverview">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">🤖 Live Bot Presence</h3>
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+              Live Bot Presence
+            </h3>
           </div>
           <div class="inline-fields form-row">
             <div>
@@ -536,30 +1005,56 @@
 
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">⚡ Quick Maintenance Actions</h3>
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Quick Maintenance & Telemetry
+            </h3>
           </div>
           <p style="font-size:13px;color:var(--muted);margin-top:0;line-height:1.55;">
-            Re-sync global slash commands across Discord or clear cached webhook activity logs without restarting your Pterodactyl server.
+            Re-sync global slash commands across Discord or clear cached webhook activity logs without restarting your Pterodactyl container.
           </p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
-            <button type="button" class="btn btn-success" id="syncCommandsBtn">🔄 Sync Slash Commands</button>
-            <button type="button" class="btn btn-danger" id="clearLogsQuickBtn">🧹 Clear Webhook Logs</button>
+            <button type="button" class="btn btn-success" id="syncCommandsBtn">Sync Slash Commands</button>
+            <button type="button" class="btn btn-danger" id="clearLogsQuickBtn">Clear Webhook Logs</button>
+            <button type="button" class="btn btn-ghost" onclick="switchTab('tabMail')">Open Mail Studio →</button>
           </div>
-          <div style="margin-top:16px;padding:11px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);font-size:12px;color:var(--muted);">
-            <b>Authorized Owner IDs:</b> <span id="ownerIdsDisplay">--</span>
+
+          <div style="margin-top:18px;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);font-size:12px;">
+            <div style="display:flex;justify-content:space-between;gap:10px;">
+              <span style="color:var(--muted);font-weight:600;">Active Backend Endpoint:</span>
+              <span class="mono" id="apiEndpointDisplay" style="color:#8ab4ff;">--</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:10px;">
+              <span style="color:var(--muted);font-weight:600;">Authorized Owner IDs:</span>
+              <span class="mono" id="ownerIdsDisplay" style="color:#dce4f2;">--</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- TAB 2: MAIL STUDIO (help@nirvexstudio.space) -->
+    <!-- ============================================================ -->
+    <!-- TAB 2: MAIL STUDIO (help@nirvexstudio.space)                 -->
+    <!-- ============================================================ -->
     <div class="tab-pane" id="tabMail">
       <div class="grid-mail" style="margin-bottom:18px;">
-        <!-- Compose Email Card -->
+        <!-- Compose Official Email -->
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">✉️ Send Official Email</h3>
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              Compose Official Email
+            </h3>
             <span id="smtpStatusBadge" class="badge badge-warn">Checking SMTP...</span>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="preset-bar">
+            <span class="preset-label">Quick Presets:</span>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="applyMailPreset('support')">Support Reply</button>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="applyMailPreset('collab')">Partnership</button>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="applyMailPreset('update')">Service Notice</button>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="applyMailPreset('clear')">Clear</button>
           </div>
 
           <div class="inline-fields form-row">
@@ -580,7 +1075,7 @@
             </div>
             <div>
               <label>Reply-To (Optional)</label>
-              <input type="email" id="mailReplyTo" placeholder="support@nirvexstudio.space" />
+              <input type="email" id="mailReplyTo" placeholder="help@nirvexstudio.space" />
             </div>
           </div>
 
@@ -601,59 +1096,94 @@
           </div>
 
           <div class="form-row">
-            <label>Message Body *</label>
+            <label>Message Body * <span style="font-weight:500;color:var(--dim);">(Ctrl+Enter to send)</span></label>
             <textarea id="mailBody" rows="6" placeholder="Write your message here..."></textarea>
           </div>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:6px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;">
             <label class="checkbox-row" style="margin:0;">
               <input type="checkbox" id="mailUseTemplate" checked />
               <span>Use Nirvex Studio Branded HTML Email Card</span>
             </label>
-            <button type="button" class="btn btn-primary" id="sendMailBtn">📨 Send Email Now</button>
+            <button type="button" class="btn btn-primary" id="sendMailBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span>Send Email Now</span>
+            </button>
           </div>
         </div>
 
-        <!-- SMTP Configuration Card -->
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">🔧 SMTP Server Settings</h3>
-          </div>
-
-          <div class="form-row">
-            <label>From Email</label>
-            <input type="email" id="cfgFromEmail" value="help@nirvexstudio.space" />
-          </div>
-
-          <div class="form-row">
-            <label>SMTP Host (Ateex Cloud / cPanel)</label>
-            <input type="text" id="cfgSmtpHost" value="smartweb.ateex.cloud" />
-          </div>
-
-          <div class="inline-fields form-row">
-            <div>
-              <label>SMTP Port</label>
-              <input type="number" id="cfgSmtpPort" value="465" />
+        <!-- Right Column: Live Email Preview + SMTP Settings -->
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <!-- Live Preview Card -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom:10px;">
+              <h3 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                Live Recipient Preview
+              </h3>
+              <span id="previewModeBadge" class="badge badge-user">Branded HTML</span>
             </div>
-            <div>
-              <label>Default Sender Name</label>
-              <input type="text" id="cfgFromName" value="Nirvex Studio" />
+
+            <div class="email-preview-shell" style="margin-bottom:0;">
+              <div class="email-preview-card" id="emailPreviewCard">
+                <div class="email-preview-header" id="emailPreviewHeader">
+                  <div class="email-preview-brand" id="previewBrandLabel">NIRVEX STUDIO</div>
+                  <div class="email-preview-subj" id="previewSubject">Official response from Nirvex Studio</div>
+                </div>
+                <div class="email-preview-body" id="previewBody">Your message preview will appear here as you type...</div>
+                <div class="email-preview-footer" id="previewFooter">
+                  Sent from <strong>help@nirvexstudio.space</strong> • Nirvex Studio Official Support
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="form-row">
-            <label>SMTP Username</label>
-            <input type="text" id="cfgSmtpUser" value="help@nirvexstudio.space" />
-          </div>
+          <!-- SMTP Configuration Card -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                SMTP Server Settings
+              </h3>
+            </div>
 
-          <div class="form-row">
-            <label>SMTP Password (leave blank to keep saved)</label>
-            <input type="password" id="cfgSmtpPass" placeholder="••••••••••••" />
-          </div>
+            <div class="inline-fields form-row">
+              <div>
+                <label>From Email</label>
+                <input type="email" id="cfgFromEmail" value="help@nirvexstudio.space" />
+              </div>
+              <div>
+                <label>Default Sender Name</label>
+                <input type="text" id="cfgFromName" value="Nirvex Studio" />
+              </div>
+            </div>
 
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
-            <button type="button" class="btn btn-success" id="saveEmailCfgBtn">💾 Save SMTP Config</button>
-            <button type="button" class="btn btn-ghost" id="testSmtpBtn">🔌 Test SMTP</button>
+            <div class="inline-fields form-row">
+              <div>
+                <label>SMTP Host</label>
+                <input type="text" id="cfgSmtpHost" value="smartweb.ateex.cloud" />
+              </div>
+              <div>
+                <label>SMTP Port</label>
+                <input type="number" id="cfgSmtpPort" value="465" />
+              </div>
+            </div>
+
+            <div class="inline-fields form-row">
+              <div>
+                <label>SMTP Username</label>
+                <input type="text" id="cfgSmtpUser" value="help@nirvexstudio.space" />
+              </div>
+              <div>
+                <label>SMTP Password (optional)</label>
+                <input type="password" id="cfgSmtpPass" placeholder="••••••••••••" />
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+              <button type="button" class="btn btn-success" id="saveEmailCfgBtn">Save SMTP Config</button>
+              <button type="button" class="btn btn-ghost" id="testSmtpBtn">Test SMTP Connection</button>
+            </div>
           </div>
         </div>
       </div>
@@ -661,9 +1191,12 @@
       <!-- Dispatched Email Logs -->
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">📬 Dispatched Email Logs</h3>
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            Dispatched Email Logs
+          </h3>
           <div style="display:flex;gap:8px;align-items:center;">
-            <input type="text" id="mailLogSearch" placeholder="Search recipient or subject..." style="max-width:210px;padding:6px 10px;font-size:12px;" />
+            <input type="text" id="mailLogSearch" placeholder="Search recipient or subject..." style="max-width:220px;padding:6px 10px;font-size:12px;" />
             <button type="button" class="btn btn-danger btn-sm" id="clearMailLogsBtn">Clear Mail Logs</button>
           </div>
         </div>
@@ -684,23 +1217,33 @@
       </div>
     </div>
 
-    <!-- TAB 3: CONNECTED SERVERS -->
+    <!-- ============================================================ -->
+    <!-- TAB 3: CONNECTED SERVERS                                     -->
+    <!-- ============================================================ -->
     <div class="tab-pane" id="tabServers">
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">🌐 Bot-Connected Discord Servers</h3>
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Bot-Connected Discord Servers
+          </h3>
           <input type="text" id="serverSearch" placeholder="Search server name or ID..." style="max-width:260px;" />
         </div>
         <div class="item-list" id="serversList"></div>
       </div>
     </div>
 
-    <!-- TAB 4: SECURITY & LOGS -->
+    <!-- ============================================================ -->
+    <!-- TAB 4: SECURITY & LOGS                                       -->
+    <!-- ============================================================ -->
     <div class="tab-pane" id="tabSecurity">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">🚫 Block User or Server ID</h3>
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+              Block User or Server ID
+            </h3>
           </div>
           <div class="inline-fields form-row">
             <div>
@@ -721,13 +1264,16 @@
           </div>
           <button type="button" class="btn btn-danger" id="addBlockBtn">+ Block ID</button>
 
-          <h4 style="margin:18px 0 10px;font-size:12.5px;color:var(--muted);text-transform:uppercase;">Active Blocklist</h4>
-          <div class="item-list" id="blockedList" style="max-height:220px;"></div>
+          <h4 style="margin:20px 0 10px;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;">Active Blocklist</h4>
+          <div class="item-list" id="blockedList" style="max-height:240px;"></div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">📜 Recent Webhook Sync Logs</h3>
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Recent Webhook Sync Logs
+            </h3>
             <div style="display:flex;gap:8px;align-items:center;">
               <input type="text" id="logSearch" placeholder="Filter logs..." style="max-width:170px;padding:6px 10px;font-size:12px;" />
               <button type="button" class="btn btn-danger btn-sm" id="clearLogsBtn">Clear Logs</button>
@@ -749,12 +1295,17 @@
       </div>
     </div>
 
-    <!-- TAB 5: BANNER & GLOBAL TEMPLATES -->
+    <!-- ============================================================ -->
+    <!-- TAB 5: BANNER & GLOBAL TEMPLATES                             -->
+    <!-- ============================================================ -->
     <div class="tab-pane" id="tabStudio">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">📢 Website Global Announcement Banner</h3>
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              Website Global Announcement Banner
+            </h3>
           </div>
           <div class="form-row">
             <label>Banner Status</label>
@@ -768,11 +1319,19 @@
             <input type="text" id="bannerText" placeholder="e.g. 🚀 New Embed Templates are now live!" />
           </div>
           <button type="button" class="btn btn-primary" id="saveBannerBtn">Save Banner Settings</button>
+
+          <div class="banner-preview" id="bannerPreviewBox">
+            <span id="bannerPreviewText">Banner preview will appear here...</span>
+            <span class="badge badge-warn" id="bannerPreviewState">Hidden</span>
+          </div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">✨ Global Studio Templates</h3>
+            <h3 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Global Studio Templates
+            </h3>
           </div>
           <div class="inline-fields form-row">
             <div>
@@ -781,7 +1340,7 @@
             </div>
             <div>
               <label>Embed Color</label>
-              <input type="color" id="tplColor" value="#5865F2" style="height:38px;padding:2px;" />
+              <input type="color" id="tplColor" value="#5865F2" style="height:38px;padding:2px;cursor:pointer;" />
             </div>
           </div>
           <div class="form-row">
@@ -794,21 +1353,33 @@
           </div>
           <button type="button" class="btn btn-success" id="addGlobalTplBtn">+ Publish Global Template</button>
 
+          <!-- Live Discord Embed Preview -->
+          <div class="discord-embed-preview" id="embedPreviewCard">
+            <div class="discord-embed-title" id="embedPreviewTitle">Official Notice</div>
+            <div class="discord-embed-desc" id="embedPreviewDesc">Live Discord embed preview updates as you type...</div>
+          </div>
+
           <div class="item-list" id="globalTemplatesList" style="margin-top:14px;max-height:190px;"></div>
         </div>
       </div>
     </div>
 
-    <!-- TAB 6: TICKET TRANSCRIPTS -->
+    <!-- ============================================================ -->
+    <!-- TAB 6: TICKET TRANSCRIPTS                                    -->
+    <!-- ============================================================ -->
     <div class="tab-pane" id="tabTranscripts">
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">🎫 Saved Ticket HTML Transcripts</h3>
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Saved Ticket HTML Transcripts
+          </h3>
+          <input type="text" id="transcriptSearch" placeholder="Filter transcript filename..." style="max-width:240px;" />
         </div>
         <div class="item-list" id="transcriptsList"></div>
       </div>
     </div>
-  </div>
+  </main>
 </div>
 
 <div class="toast-container" id="toastContainer"></div>
@@ -816,15 +1387,18 @@
 <script>
 const DISCORD_CLIENT_ID = "1392734895515631616";
 const CANONICAL_VERCEL_URI = "https://webhookmessagesender.vercel.app/";
-const BOT_API_BASE = window.location.protocol === "https:"
-  ? "/bot-api"
-  : "http://rice.spinex.cloud:19206";
+const urlParams = new URLSearchParams(window.location.search);
+const BOT_API_BASE = urlParams.get('api')
+  ? urlParams.get('api').replace(/\/$/, '')
+  : (window.location.protocol === "https:" ? "/bot-api" : "http://rice.spinex.cloud:19206");
 
 const $ = id => document.getElementById(id);
 let discordAccessToken = localStorage.getItem('nirvex_discord_token') || null;
 let cachedGuilds = [];
 let cachedLogs = [];
 let cachedMailLogs = [];
+let cachedTranscripts = [];
+let autoRefreshTimer = null;
 
 function escapeHtml(s = '') {
   return String(s)
@@ -845,6 +1419,10 @@ function showToast(msg, type = 'info') {
   setTimeout(() => el.remove(), 3500);
 }
 
+function copyText(text, label = 'Copied') {
+  navigator.clipboard?.writeText(text).then(() => showToast(`${label}: ${text}`, 'success'));
+}
+
 function getDiscordAuthUrl() {
   return (
     `https://discord.com/api/oauth2/authorize` +
@@ -858,13 +1436,14 @@ function getDiscordAuthUrl() {
 function logoutSession() {
   localStorage.removeItem('nirvex_discord_token');
   discordAccessToken = null;
-  $('adminPill').style.display = 'none';
-  $('refreshAllBtn').style.display = 'none';
-  $('logoutAdminBtn').style.display = 'none';
+  if (autoRefreshTimer) {
+    clearInterval(autoRefreshTimer);
+    autoRefreshTimer = null;
+  }
   renderGate(
-    '🔑',
+    'NX',
     'Logged Out',
-    'Login with your Discord Owner account to access the Admin Control Center.',
+    'Login with your Discord Owner account to access the Nirvex Studio Admin Control Center.',
     `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>
      <a class="btn btn-ghost" href="./index.html">Go to Studio</a>`
   );
@@ -897,8 +1476,8 @@ async function adminFetch(path, options = {}) {
 }
 
 function renderGate(icon, title, desc, buttonsHtml) {
-  $('dashboardView').style.display = 'none';
-  $('gateView').style.display = 'block';
+  $('appShell').classList.remove('visible');
+  $('gateWrapper').style.display = 'flex';
   $('gateIcon').textContent = icon;
   $('gateTitle').textContent = title;
   $('gateDesc').textContent = desc;
@@ -916,6 +1495,109 @@ function formatUptime(sec) {
 }
 
 // ============================================================
+// TAB SWITCHER
+// ============================================================
+function switchTab(tabId) {
+  const targetBtn = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  if (targetBtn) {
+    targetBtn.classList.add('active');
+    $('pageTitle').textContent = targetBtn.dataset.title || 'Admin Control Center';
+    $('pageSub').textContent = targetBtn.dataset.sub || '';
+  }
+  $(tabId)?.classList.add('active');
+}
+
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+// ============================================================
+// LIVE PREVIEWS (EMAIL, DISCORD EMBED, WEB BANNER)
+// ============================================================
+function updateEmailPreview() {
+  const subj = $('mailSubject').value.trim() || 'Official response from Nirvex Studio';
+  const body = $('mailBody').value.trim() || 'Your message preview will appear here as you type...';
+  const senderName = $('mailFromName').value.trim() || 'Nirvex Studio';
+  const fromEmail = $('mailFromDisplay').value.trim() || 'help@nirvexstudio.space';
+  const useTemplate = $('mailUseTemplate').checked;
+
+  $('previewSubject').textContent = subj;
+  $('previewBody').textContent = body;
+  $('previewBrandLabel').textContent = senderName.toUpperCase();
+  $('previewFooter').innerHTML = `Sent from <strong>${escapeHtml(fromEmail)}</strong> • ${escapeHtml(senderName)}`;
+
+  const headerEl = $('emailPreviewHeader');
+  const badgeEl = $('previewModeBadge');
+  if (useTemplate) {
+    headerEl.style.display = 'block';
+    badgeEl.className = 'badge badge-user';
+    badgeEl.textContent = 'Branded HTML';
+  } else {
+    headerEl.style.display = 'none';
+    badgeEl.className = 'badge badge-warn';
+    badgeEl.textContent = 'Plain Text';
+  }
+}
+
+['mailSubject', 'mailBody', 'mailFromName', 'mailUseTemplate'].forEach(id => {
+  $(id).addEventListener('input', updateEmailPreview);
+  $(id).addEventListener('change', updateEmailPreview);
+});
+
+function applyMailPreset(type) {
+  const presets = {
+    support: {
+      subject: 'Update Regarding Your Nirvex Studio Support Request',
+      body: 'Hello,\n\nThank you for reaching out to Nirvex Studio Support. We have reviewed your request and resolved the issue on our end.\n\nIf you need any further assistance, simply reply directly to this email.\n\nBest regards,\nNirvex Studio Team'
+    },
+    collab: {
+      subject: 'Collaboration & Partnership Inquiry — Nirvex Studio',
+      body: 'Hello,\n\nWe loved checking out your recent work and would love to discuss a potential collaboration with Nirvex Studio.\n\nLet us know your availability this week so we can share more details.\n\nWarm regards,\nNirvex Studio'
+    },
+    update: {
+      subject: 'Important Service Notice — Nirvex Studio',
+      body: 'Hello,\n\nThis is a quick update regarding new features and scheduled improvements across Nirvex Studio services.\n\nThank you for being a valued part of our community.\n\nBest regards,\nNirvex Studio'
+    },
+    clear: {
+      subject: '',
+      body: ''
+    }
+  };
+  const chosen = presets[type];
+  if (!chosen) return;
+  $('mailSubject').value = chosen.subject;
+  $('mailBody').value = chosen.body;
+  updateEmailPreview();
+}
+
+function updateEmbedPreview() {
+  $('embedPreviewCard').style.borderLeftColor = $('tplColor').value || '#5865F2';
+  $('embedPreviewTitle').textContent = $('tplTitle').value.trim() || 'Official Notice';
+  $('embedPreviewDesc').textContent = $('tplDesc').value.trim() || 'Live Discord embed preview updates as you type...';
+}
+['tplColor', 'tplTitle', 'tplDesc'].forEach(id => $(id).addEventListener('input', updateEmbedPreview));
+
+function updateBannerPreview() {
+  const enabled = $('bannerEnabled').value === 'true';
+  const text = $('bannerText').value.trim() || 'Banner preview will appear here...';
+  $('bannerPreviewText').textContent = text;
+  const stateBadge = $('bannerPreviewState');
+  if (enabled) {
+    stateBadge.className = 'badge badge-sent';
+    stateBadge.textContent = 'Visible Live';
+  } else {
+    stateBadge.className = 'badge badge-warn';
+    stateBadge.textContent = 'Hidden';
+  }
+}
+['bannerEnabled', 'bannerText'].forEach(id => {
+  $(id).addEventListener('input', updateBannerPreview);
+  $(id).addEventListener('change', updateBannerPreview);
+});
+
+// ============================================================
 // MAIL LOGS RENDER + FILTER
 // ============================================================
 function renderMailLogs(filter = '') {
@@ -929,7 +1611,7 @@ function renderMailLogs(filter = '') {
   );
 
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No dispatched email logs yet.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:18px;">No dispatched email logs yet.</td></tr>`;
     return;
   }
 
@@ -947,10 +1629,10 @@ function renderMailLogs(filter = '') {
       </td>
       <td>
         ${escapeHtml(m.subject || '')}
-        ${m.error ? `<br><span style="color:#ff7593;font-size:11px;">${escapeHtml(m.error)}</span>` : ''}
+        ${m.error ? `<br><span style="color:#ff7b96;font-size:11px;">${escapeHtml(m.error)}</span>` : ''}
       </td>
       <td style="color:var(--muted);font-size:11.5px;">${escapeHtml(m.sent_by || '')}</td>
-      <td style="color:var(--muted);font-size:11.5px;">${escapeHtml(m.time || '')}</td>
+      <td class="mono" style="color:var(--muted);font-size:11px;">${escapeHtml(m.time || '')}</td>
     </tr>
   `).join('');
 }
@@ -966,7 +1648,7 @@ function renderServers(filter = '') {
   );
 
   if (!filtered.length) {
-    list.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:12px;">No servers found.</div>`;
+    list.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:14px;text-align:center;">No servers found.</div>`;
     return;
   }
 
@@ -979,10 +1661,13 @@ function renderServers(filter = '') {
         }
         <div style="min-width:0;">
           <div class="row-title">${escapeHtml(g.name)}</div>
-          <div class="row-sub">ID: ${escapeHtml(g.id)} • 👥 ${Number(g.member_count || 0).toLocaleString()} members</div>
+          <div class="row-sub">ID: <span class="mono">${escapeHtml(g.id)}</span> • ${Number(g.member_count || 0).toLocaleString()} members</div>
         </div>
       </div>
-      <button type="button" class="btn btn-danger btn-sm" data-action="leave-guild" data-id="${escapeHtml(g.id)}" data-name="${escapeHtml(g.name)}">Leave Server</button>
+      <div style="display:flex;gap:7px;flex-shrink:0;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="copyText('${escapeHtml(g.id)}', 'Server ID copied')">Copy ID</button>
+        <button type="button" class="btn btn-danger btn-sm" data-action="leave-guild" data-id="${escapeHtml(g.id)}" data-name="${escapeHtml(g.name)}">Leave</button>
+      </div>
     </div>
   `).join('');
 }
@@ -1019,7 +1704,7 @@ function renderBlocked(blocked) {
   ];
 
   if (!rows.length) {
-    list.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">No blocked users or servers.</div>`;
+    list.innerHTML = `<div style="color:var(--muted);font-size:12.5px;padding:8px;">No blocked users or servers.</div>`;
     return;
   }
 
@@ -1028,8 +1713,8 @@ function renderBlocked(blocked) {
       <div class="row-left">
         <span class="badge ${item.type === 'user' ? 'badge-user' : 'badge-guild'}">${item.type.toUpperCase()}</span>
         <div>
-          <div class="row-title">${escapeHtml(item.id)}</div>
-          <div class="row-sub">${escapeHtml(item.reason || 'No reason')}</div>
+          <div class="row-title mono">${escapeHtml(item.id)}</div>
+          <div class="row-sub">${escapeHtml(item.reason || 'No reason specified')}</div>
         </div>
       </div>
       <button type="button" class="btn btn-ghost btn-sm" data-action="unblock" data-type="${escapeHtml(item.type)}" data-id="${escapeHtml(item.id)}">Unblock</button>
@@ -1072,14 +1757,14 @@ function renderLogs(filter = '') {
   );
 
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">No matching webhook activity found.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);text-align:center;padding:16px;">No matching webhook activity found.</td></tr>`;
     return;
   }
   tbody.innerHTML = filtered.slice().reverse().map(l => `
     <tr>
-      <td><b>${escapeHtml(l.username || 'Unknown')}</b><br><span style="color:var(--muted);font-size:11px;">${escapeHtml(l.user_id || '')}</span></td>
+      <td><b>${escapeHtml(l.username || 'Unknown')}</b><br><span class="mono" style="color:var(--muted);font-size:10.5px;">${escapeHtml(l.user_id || '')}</span></td>
       <td>${escapeHtml(l.guild_name || '')}<br><span style="color:#8ab4ff;font-size:11px;">#${escapeHtml(l.channel_name || '')}</span></td>
-      <td style="color:var(--muted);font-size:11.5px;">${escapeHtml(l.time || '')}</td>
+      <td class="mono" style="color:var(--muted);font-size:11px;">${escapeHtml(l.time || '')}</td>
     </tr>
   `).join('');
 }
@@ -1090,7 +1775,7 @@ function renderLogs(filter = '') {
 function renderGlobalTemplates(templates) {
   const list = $('globalTemplatesList');
   if (!templates || !templates.length) {
-    list.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">No custom global templates published yet.</div>`;
+    list.innerHTML = `<div style="color:var(--muted);font-size:12.5px;padding:6px;">No custom global templates published yet.</div>`;
     return;
   }
   list.innerHTML = templates.map(t => `
@@ -1127,22 +1812,28 @@ $('globalTemplatesList').addEventListener('click', async (e) => {
 });
 
 // ============================================================
-// TRANSCRIPTS RENDER + AUTHENTICATED VIEWER & DELETE
+// TRANSCRIPTS RENDER + VIEWER & DELETE
 // ============================================================
-function renderTranscripts(files) {
+function renderTranscripts(filter = '') {
+  const q = filter.trim().toLowerCase();
   const list = $('transcriptsList');
-  if (!files || !files.length) {
-    list.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:10px;">No ticket transcripts saved yet.</div>`;
+  const filtered = (cachedTranscripts || []).filter(item => {
+    const name = typeof item === 'string' ? item : item.name;
+    return !q || (name || '').toLowerCase().includes(q);
+  });
+
+  if (!filtered.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:14px;text-align:center;">No ticket transcripts found.</div>`;
     return;
   }
-  list.innerHTML = files.map(item => {
+  list.innerHTML = filtered.map(item => {
     const f = typeof item === 'string' ? { name: item, size_kb: '?', modified: '' } : item;
     return `
       <div class="list-row">
         <div class="row-left">
-          <div class="guild-icon">🎫</div>
+          <div class="guild-icon">HTML</div>
           <div>
-            <div class="row-title">${escapeHtml(f.name)}</div>
+            <div class="row-title mono">${escapeHtml(f.name)}</div>
             <div class="row-sub">${escapeHtml(String(f.size_kb))} KB${f.modified ? ' • ' + escapeHtml(f.modified) : ''}</div>
           </div>
         </div>
@@ -1161,9 +1852,12 @@ $('transcriptsList').addEventListener('click', async (e) => {
     const filename = openBtn.dataset.name;
     await withButtonLock(openBtn, async () => {
       try {
-        const res = await fetch(`${BOT_API_BASE}/api/admin/transcripts/${encodeURIComponent(filename)}`, {
+        let res = await fetch(`${BOT_API_BASE}/api/admin/transcripts/${encodeURIComponent(filename)}`, {
           headers: { Authorization: `Bearer ${discordAccessToken}` }
         });
+        if (!res.ok) {
+          res = await fetch(`${BOT_API_BASE}/transcripts/${encodeURIComponent(filename)}`);
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const html = await res.text();
         const blob = new Blob([html], { type: 'text/html' });
@@ -1203,15 +1897,15 @@ async function loadDashboard() {
     if (token) {
       discordAccessToken = token;
       localStorage.setItem('nirvex_discord_token', token);
-      window.history.replaceState({}, document.title, window.location.pathname);
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
     }
   }
 
   if (!discordAccessToken) {
     renderGate(
-      '🔑',
+      'NX',
       'Discord Login Required',
-      'Login with your Discord Owner account first so we can verify your admin access.',
+      'Login with your Discord Owner account first so we can verify your admin permissions.',
       `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>
        <a class="btn btn-ghost" href="./index.html">Go to Studio</a>`
     );
@@ -1221,25 +1915,26 @@ async function loadDashboard() {
   try {
     const data = await adminFetch('/api/admin/overview');
 
-    $('gateView').style.display = 'none';
-    $('dashboardView').style.display = 'block';
-    $('refreshAllBtn').style.display = 'inline-flex';
-    $('logoutAdminBtn').style.display = 'inline-flex';
+    $('gateWrapper').style.display = 'none';
+    $('appShell').classList.add('visible');
 
-    $('adminPill').style.display = 'flex';
     $('adminName').textContent = data.admin.username;
     $('adminAvatar').src = data.admin.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png';
 
+    $('liveStatusText').textContent = `Online • ${data.stats.ping_ms} ms`;
     $('statPing').textContent = `${data.stats.ping_ms} ms`;
     $('statUptime').textContent = `Uptime: ${formatUptime(data.stats.uptime_seconds)}`;
     $('statGuilds').textContent = data.stats.guild_count;
     $('statMembers').textContent = `${Number(data.stats.member_count || 0).toLocaleString()} Total Members`;
     $('statLogs').textContent = (data.logs || []).length;
+
     const blockedTotal = (data.blocked?.users?.length || 0) + (data.blocked?.guilds?.length || 0);
     $('statBlocked').textContent = `${blockedTotal} Blocked IDs`;
+    $('tabBlockedCount').textContent = blockedTotal;
     $('tabGuildCount').textContent = data.stats.guild_count;
     $('tabTranscriptCount').textContent = (data.transcripts || []).length;
     $('ownerIdsDisplay').textContent = (data.owner_ids || []).join(', ');
+    $('apiEndpointDisplay').textContent = BOT_API_BASE;
 
     // Email Config & Stats
     const ec = data.email_config || {};
@@ -1262,10 +1957,10 @@ async function loadDashboard() {
     const smtpBadge = $('smtpStatusBadge');
     if (ec.has_password) {
       smtpBadge.className = 'badge badge-sent';
-      smtpBadge.textContent = '🟢 SMTP Ready';
+      smtpBadge.textContent = 'SMTP Ready';
     } else {
       smtpBadge.className = 'badge badge-failed';
-      smtpBadge.textContent = '⚠️ SMTP Password Missing';
+      smtpBadge.textContent = 'SMTP Password Missing';
     }
 
     if (data.presence) {
@@ -1281,37 +1976,38 @@ async function loadDashboard() {
 
     cachedGuilds = data.guilds || [];
     cachedLogs = data.logs || [];
+    cachedTranscripts = data.transcripts || [];
+
+    updateEmailPreview();
+    updateBannerPreview();
+    updateEmbedPreview();
     renderMailLogs($('mailLogSearch').value);
     renderServers($('serverSearch').value);
     renderBlocked(data.blocked || { users: [], guilds: [] });
     renderLogs($('logSearch').value);
     renderGlobalTemplates(data.global_templates || []);
-    renderTranscripts(data.transcripts || []);
+    renderTranscripts($('transcriptSearch').value);
   } catch (err) {
-    $('refreshAllBtn').style.display = 'none';
     if (err.status === 401) {
       localStorage.removeItem('nirvex_discord_token');
       discordAccessToken = null;
-      $('logoutAdminBtn').style.display = 'none';
       renderGate(
-        '⏳',
+        'NX',
         'Session Expired',
-        'Your Discord login session expired. Please login again to access the Admin Panel.',
+        'Your Discord OAuth2 login session expired. Please login again to access the Admin Panel.',
         `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>`
       );
     } else if (err.status === 403) {
-      $('logoutAdminBtn').style.display = 'inline-flex';
       renderGate(
-        '⛔',
+        'NX',
         'Access Denied — Owner Only',
         err.message || 'Your Discord account is not authorized to view this Admin Control Center.',
         `<button type="button" class="btn btn-discord" onclick="logoutSession()">Switch Discord Account</button>
          <a class="btn btn-primary" href="./index.html">Return to Webhook Studio</a>`
       );
     } else {
-      $('logoutAdminBtn').style.display = 'inline-flex';
       renderGate(
-        '⚠️',
+        'NX',
         'Bot API Unreachable',
         `Could not connect to the bot backend (${err.message}). Make sure your bot is running on Pterodactyl.`,
         `<button type="button" class="btn btn-primary" onclick="loadDashboard()">Retry Connection</button>
@@ -1321,19 +2017,13 @@ async function loadDashboard() {
   }
 }
 
-// Tabs
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    $(btn.dataset.tab).classList.add('active');
-  });
-});
-
+// ============================================================
+// SEARCH & CONTROL LISTENERS
+// ============================================================
 $('serverSearch').addEventListener('input', e => renderServers(e.target.value));
 $('logSearch').addEventListener('input', e => renderLogs(e.target.value));
 $('mailLogSearch').addEventListener('input', e => renderMailLogs(e.target.value));
+$('transcriptSearch').addEventListener('input', e => renderTranscripts(e.target.value));
 $('logoutAdminBtn').addEventListener('click', logoutSession);
 
 $('refreshAllBtn').addEventListener('click', () => {
@@ -1341,6 +2031,30 @@ $('refreshAllBtn').addEventListener('click', () => {
     showToast('Refreshing dashboard...', 'info');
     await loadDashboard();
   });
+});
+
+$('autoRefreshBtn').addEventListener('click', () => {
+  const btn = $('autoRefreshBtn');
+  if (autoRefreshTimer) {
+    clearInterval(autoRefreshTimer);
+    autoRefreshTimer = null;
+    btn.textContent = 'Auto-Sync: OFF';
+    btn.className = 'btn btn-ghost btn-sm';
+    showToast('Auto-refresh paused', 'info');
+  } else {
+    autoRefreshTimer = setInterval(() => loadDashboard(), 30000);
+    btn.textContent = 'Auto-Sync: ON (30s)';
+    btn.className = 'btn btn-success btn-sm';
+    showToast('Auto-refresh enabled (every 30s)', 'success');
+  }
+});
+
+// Ctrl+Enter shortcut in email body
+$('mailBody').addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    $('sendMailBtn').click();
+  }
 });
 
 // ============================================================
@@ -1356,8 +2070,9 @@ $('sendMailBtn').addEventListener('click', () => {
   }
 
   withButtonLock($('sendMailBtn'), async () => {
-    const prevText = $('sendMailBtn').textContent;
-    $('sendMailBtn').textContent = '⏳ Sending...';
+    const labelSpan = $('sendMailBtn').querySelector('span');
+    const prevText = labelSpan.textContent;
+    labelSpan.textContent = 'Sending...';
     try {
       await adminFetch('/api/admin/email/send', {
         method: 'POST',
@@ -1374,13 +2089,14 @@ $('sendMailBtn').addEventListener('click', () => {
       });
       $('mailSubject').value = '';
       $('mailBody').value = '';
+      updateEmailPreview();
       showToast('Email dispatched from help@nirvexstudio.space!', 'success');
       await loadDashboard();
     } catch (err) {
       showToast(err.message, 'error');
       await loadDashboard();
     } finally {
-      $('sendMailBtn').textContent = prevText;
+      labelSpan.textContent = prevText;
     }
   });
 });
@@ -1433,7 +2149,7 @@ $('clearMailLogsBtn').addEventListener('click', () => {
 });
 
 // ============================================================
-// EXISTING BOT / SECURITY / STUDIO HANDLERS
+// BOT / SECURITY / STUDIO HANDLERS
 // ============================================================
 $('savePresenceBtn').addEventListener('click', () => {
   withButtonLock($('savePresenceBtn'), async () => {
@@ -1542,6 +2258,7 @@ $('addGlobalTplBtn').addEventListener('click', () => {
       $('tplName').value = '';
       $('tplTitle').value = '';
       $('tplDesc').value = '';
+      updateEmbedPreview();
       showToast(`Published global template "${label}"`, 'success');
       await loadDashboard();
     } catch (err) {
