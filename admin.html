@@ -1,161 +1,2432 @@
-<!-- Interactive Logic Connected to Nirvex Universal Autoresponder -->
-    <script>
-        const NIRVEX_CONFIG = {
-            API_BASE: "http://rice.spinex.cloud:19206", // HTTPS site ke liye apna HTTPS tunnel / proxy URL dalein
-            CAMPAIGN_ID: "nirvex-launch"
-        };
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Admin Control Center — Nirvex Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#060913;
+    --sidebar:rgba(11,16,31,0.88);
+    --card:rgba(15,22,40,0.78);
+    --border:rgba(255,255,255,0.08);
+    --border-strong:rgba(255,255,255,0.14);
+    --text:#f1f5fd;
+    --muted:#8e9bb5;
+    --dim:#5f6c85;
+    --accent-1:#5a8dee;
+    --accent-2:#9b5cf6;
+    --discord:#5865F2;
+    --success:#00e676;
+    --warning:#ffab00;
+    --danger:#ff4d6d;
+    --radius-lg:18px;
+    --radius-md:12px;
+    --radius-sm:9px;
+    --ease-spring:cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-smooth:cubic-bezier(0.16, 1, 0.3, 1);
+  }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const yearEl = document.getElementById('year');
-            if (yearEl) yearEl.textContent = new Date().getFullYear();
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      radial-gradient(circle at 12% 10%, rgba(90,141,238,0.16), transparent 38%),
+      radial-gradient(circle at 88% 85%, rgba(155,92,246,0.16), transparent 42%);
+    background-size:24px 24px, 100% 100%, 100% 100%;
+    background-attachment:fixed;
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
 
-            // Theme Management
-            const htmlEl = document.documentElement;
-            const themeToggleBtn = document.getElementById('theme-toggle');
-            const iconSun = document.getElementById('icon-sun');
-            const iconMoon = document.getElementById('icon-moon');
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:999px}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.22)}
 
-            function applyTheme(isDark) {
-                if (isDark) {
-                    htmlEl.classList.add('dark');
-                    iconSun.classList.remove('hidden');
-                    iconMoon.classList.add('hidden');
-                } else {
-                    htmlEl.classList.remove('dark');
-                    iconSun.classList.add('hidden');
-                    iconMoon.classList.remove('hidden');
-                }
-            }
+  .mono{font-family:'JetBrains Mono', monospace}
 
-            const savedTheme = localStorage.getItem('nirvex-theme');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            applyTheme(savedTheme ? savedTheme === 'dark' : prefersDark);
+  /* Gate View */
+  .gate-wrapper{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .gate-card{
+    width:100%;
+    max-width:460px;
+    background:var(--card);
+    backdrop-filter:blur(22px);
+    border:1px solid var(--border-strong);
+    border-radius:22px;
+    padding:36px 28px;
+    text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08);
+    animation:fadeSlideUp 0.4s var(--ease-smooth);
+  }
+  .gate-logo{
+    width:54px;
+    height:54px;
+    margin:0 auto 16px;
+    border-radius:16px;
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    font-size:20px;
+    box-shadow:0 10px 28px rgba(90,141,238,0.4);
+  }
+  .gate-card h2{margin:0 0 8px;font-size:21px;font-weight:800;letter-spacing:-0.3px}
+  .gate-card p{margin:0 0 22px;font-size:13.5px;color:var(--muted);line-height:1.6}
 
-            themeToggleBtn.addEventListener('click', () => {
-                const nextIsDark = !htmlEl.classList.contains('dark');
-                applyTheme(nextIsDark);
-                localStorage.setItem('nirvex-theme', nextIsDark ? 'dark' : 'light');
-            });
+  /* App Shell */
+  .app-shell{display:none;min-height:100vh}
+  .app-shell.visible{display:grid;grid-template-columns:260px 1fr}
 
-            // Cursor Spotlight Effect
-            const inputWrapper = document.getElementById('input-wrapper');
-            inputWrapper.addEventListener('mousemove', (e) => {
-                const rect = inputWrapper.getBoundingClientRect();
-                inputWrapper.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
-                inputWrapper.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
-            });
+  /* Sidebar */
+  .sidebar{
+    position:sticky;
+    top:0;
+    height:100vh;
+    background:var(--sidebar);
+    backdrop-filter:blur(20px);
+    border-right:1px solid var(--border);
+    padding:20px 14px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    z-index:20;
+  }
+  .brand-box{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:6px 10px 18px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:16px;
+  }
+  .brand-badge{
+    width:38px;
+    height:38px;
+    border-radius:11px;
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    font-size:15px;
+    color:#fff;
+    flex-shrink:0;
+    box-shadow:0 6px 18px rgba(90,141,238,0.38);
+  }
+  .brand-title{
+    font-size:15px;
+    font-weight:800;
+    letter-spacing:-0.2px;
+    background:linear-gradient(90deg,#fff,#b9ceff);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .brand-sub{font-size:11px;color:var(--muted);font-weight:600;margin-top:1px}
 
-            // Whitelist & Autoresponder Form Handling
-            const notifyForm = document.getElementById('notify-form');
-            const emailInput = document.getElementById('email-input');
-            const submitBtn = document.getElementById('submit-btn');
-            const btnLabel = document.getElementById('btn-label');
-            const btnArrow = document.getElementById('btn-arrow');
-            const btnSpinner = document.getElementById('btn-spinner');
-            const errorMessage = document.getElementById('error-message');
-            const confirmationBox = document.getElementById('confirmation-box');
-            const confirmedEmailSpan = document.getElementById('confirmed-email');
-            const privacyNote = document.getElementById('privacy-note');
+  .nav-group-label{
+    font-size:10.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.8px;
+    color:var(--dim);
+    padding:10px 12px 6px;
+  }
+  .nav-list{display:flex;flex-direction:column;gap:4px}
+  .nav-item{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:10px 12px;
+    border-radius:11px;
+    border:1px solid transparent;
+    background:transparent;
+    color:var(--muted);
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:inherit;
+    transition:all 0.18s ease;
+    text-align:left;
+  }
+  .nav-item-left{display:flex;align-items:center;gap:10px;min-width:0}
+  .nav-item svg{width:17px;height:17px;flex-shrink:0;opacity:0.8}
+  .nav-item:hover{background:rgba(255,255,255,0.045);color:#fff}
+  .nav-item:hover svg{opacity:1}
+  .nav-item.active{
+    background:linear-gradient(90deg, rgba(90,141,238,0.18), rgba(155,92,246,0.12));
+    border-color:rgba(90,141,238,0.35);
+    color:#fff;
+    font-weight:700;
+    box-shadow:0 4px 16px rgba(0,0,0,0.2);
+  }
+  .nav-item.active svg{opacity:1;color:#8ab4ff}
+  .nav-pill{
+    font-size:11px;
+    font-weight:700;
+    padding:2px 7px;
+    border-radius:999px;
+    background:rgba(255,255,255,0.07);
+    color:#cfd8e8;
+  }
+  .nav-item.active .nav-pill{background:rgba(90,141,238,0.3);color:#fff}
 
-            const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  .sidebar-footer{
+    border-top:1px solid var(--border);
+    padding-top:14px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .admin-profile-card{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:8px 10px;
+    border-radius:12px;
+    background:rgba(255,255,255,0.035);
+    border:1px solid var(--border);
+  }
+  .admin-profile-card img{
+    width:32px;
+    height:32px;
+    border-radius:50%;
+    border:1.5px solid var(--success);
+    object-fit:cover;
+  }
+  .admin-profile-info{min-width:0;flex:1}
+  .admin-profile-name{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .admin-profile-role{font-size:10.5px;color:var(--success);font-weight:600}
 
-            const showError = (msg) => {
-                errorMessage.textContent = msg;
-                errorMessage.classList.remove('hidden');
-                inputWrapper.classList.add('border-red-500', 'dark:border-red-500');
-                inputWrapper.classList.remove('animate-shake');
-                void inputWrapper.offsetWidth;
-                inputWrapper.classList.add('animate-shake');
-            };
+  /* Main Workspace */
+  .main-area{
+    padding:22px 26px 54px;
+    max-width:1340px;
+    width:100%;
+    margin:0 auto;
+  }
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-bottom:22px;
+    padding-bottom:16px;
+    border-bottom:1px solid var(--border);
+  }
+  .page-heading h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-0.3px}
+  .page-heading p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+  .topbar-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 
-            const showConfirmation = (email, position = null) => {
-                confirmedEmailSpan.textContent = position ? `${email} (Spot #${position})` : email;
-                notifyForm.classList.add('hidden');
-                privacyNote.classList.add('hidden');
-                confirmationBox.classList.remove('hidden');
-            };
+  .live-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:6px 11px;
+    border-radius:999px;
+    background:rgba(0,230,118,0.08);
+    border:1px solid rgba(0,230,118,0.25);
+    font-size:11.5px;
+    font-weight:700;
+    color:var(--success);
+  }
+  .pulse-dot{
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:var(--success);
+    animation:pulseRing 2s infinite;
+  }
 
-            try {
-                const existingEmail = localStorage.getItem(`nirvex-wl-${NIRVEX_CONFIG.CAMPAIGN_ID}`);
-                if (existingEmail && isValidEmail(existingEmail)) {
-                    showConfirmation(existingEmail);
-                }
-            } catch (err) {}
+  /* Buttons & Inputs */
+  .btn{
+    padding:8px 14px;
+    border-radius:var(--radius-sm);
+    border:1px solid transparent;
+    cursor:pointer;
+    font-weight:700;
+    font-size:12.5px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    text-decoration:none;
+    font-family:inherit;
+    transition:transform 0.16s var(--ease-spring), filter 0.18s ease, background 0.18s ease;
+  }
+  .btn svg{width:15px;height:15px;flex-shrink:0}
+  .btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08)}
+  .btn:active:not(:disabled){transform:scale(0.97)}
+  .btn:disabled{opacity:0.5;cursor:not-allowed}
+  .btn-primary{background:linear-gradient(135deg,var(--accent-1),var(--accent-2));color:#fff;box-shadow:0 6px 18px rgba(90,141,238,0.3)}
+  .btn-discord{background:var(--discord);color:#fff}
+  .btn-ghost{background:rgba(255,255,255,0.045);color:#dce4f2;border-color:var(--border-strong)}
+  .btn-ghost:hover:not(:disabled){background:rgba(255,255,255,0.08)}
+  .btn-success{background:rgba(0,230,118,0.13);color:var(--success);border-color:rgba(0,230,118,0.32)}
+  .btn-danger{background:rgba(255,77,109,0.13);color:#ff7b96;border-color:rgba(255,77,109,0.3)}
+  .btn-sm{padding:5px 10px;font-size:11.5px;border-radius:7px}
+  .btn-xs{padding:4px 8px;font-size:11px;border-radius:6px}
 
-            emailInput.addEventListener('input', () => {
-                if (!errorMessage.classList.contains('hidden')) {
-                    errorMessage.classList.add('hidden');
-                    inputWrapper.classList.remove('border-red-500', 'dark:border-red-500', 'animate-shake');
-                }
-            });
+  input, select, textarea{
+    width:100%;
+    padding:9px 12px;
+    border-radius:var(--radius-sm);
+    background:#0c1222;
+    border:1px solid var(--border-strong);
+    color:var(--text);
+    font-size:13px;
+    outline:none;
+    font-family:inherit;
+    transition:border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  input:disabled{opacity:0.68;cursor:not-allowed;background:rgba(12,18,34,0.55)}
+  input:focus, select:focus, textarea:focus{
+    border-color:var(--accent-1);
+    box-shadow:0 0 0 3px rgba(90,141,238,0.18);
+  }
+  textarea{resize:vertical;line-height:1.55}
+  label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
 
-            notifyForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const emailValue = emailInput.value.trim();
+  .checkbox-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:12.5px;
+    color:#dce4f2;
+    cursor:pointer;
+    user-select:none;
+  }
+  .checkbox-row input[type="checkbox"]{
+    width:16px;
+    height:16px;
+    margin:0;
+    accent-color:var(--accent-1);
+    cursor:pointer;
+  }
 
-                if (!isValidEmail(emailValue)) {
-                    showError('Please enter a valid email address.');
-                    emailInput.focus();
-                    return;
-                }
+  /* KPI Stats Strip */
+  .stats-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:14px;
+    margin-bottom:22px;
+  }
+  .stat-card{
+    position:relative;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:16px 18px;
+    backdrop-filter:blur(16px);
+    overflow:hidden;
+    transition:transform 0.2s ease, border-color 0.2s ease;
+  }
+  .stat-card:hover{transform:translateY(-2px);border-color:var(--border-strong)}
+  .stat-card::before{
+    content:"";
+    position:absolute;
+    top:0;left:0;right:0;
+    height:2px;
+    background:linear-gradient(90deg,var(--accent-1),var(--accent-2));
+    opacity:0.75;
+  }
+  .stat-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .stat-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.65px;color:var(--muted)}
+  .stat-icon{
+    width:28px;
+    height:28px;
+    border-radius:8px;
+    background:rgba(90,141,238,0.12);
+    color:#8ab4ff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .stat-icon svg{width:15px;height:15px}
+  .stat-val{font-size:24px;font-weight:800;margin-top:8px;letter-spacing:-0.4px}
+  .stat-sub{font-size:11.5px;color:var(--success);margin-top:4px;font-weight:600}
 
-                submitBtn.disabled = true;
-                emailInput.disabled = true;
-                btnLabel.textContent = 'Whitelisting...';
-                btnArrow.classList.add('hidden');
-                btnSpinner.classList.remove('hidden');
+  .tab-pane{display:none;animation:fadeSlideUp 0.28s var(--ease-smooth)}
+  .tab-pane.active{display:block}
 
-                try {
-                    const res = await fetch(`${NIRVEX_CONFIG.API_BASE}/api/public/subscribe`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            campaign: NIRVEX_CONFIG.CAMPAIGN_ID,
-                            email: emailValue,
-                            source: window.location.hostname || 'Coming Soon Page'
-                        })
-                    });
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .grid-mail{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start}
 
-                    const data = await res.json().catch(() => ({}));
-                    if (!res.ok) {
-                        throw new Error(data.error || 'Could not join whitelist right now.');
-                    }
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    padding:20px;
+    backdrop-filter:blur(16px);
+    box-shadow:0 12px 32px rgba(0,0,0,0.3);
+  }
+  .card-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+  }
+  .card-title{font-size:14.5px;font-weight:800;margin:0;display:flex;align-items:center;gap:8px}
+  .card-title svg{width:17px;height:17px;color:#8ab4ff}
 
-                    try {
-                        localStorage.setItem(`nirvex-wl-${NIRVEX_CONFIG.CAMPAIGN_ID}`, emailValue);
-                    } catch (err) {}
+  .form-row{margin-bottom:13px}
+  .inline-fields{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 
-                    notifyForm.style.opacity = '0';
-                    notifyForm.style.transform = 'translateY(-6px) scale(0.98)';
-                    privacyNote.style.opacity = '0';
+  .preset-bar{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    flex-wrap:wrap;
+    margin-bottom:14px;
+    padding-bottom:12px;
+    border-bottom:1px solid var(--border);
+  }
+  .preset-label{font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:0.5px;margin-right:4px}
 
-                    setTimeout(() => {
-                        showConfirmation(emailValue, data.position || null);
-                    }, 220);
-                } catch (err) {
-                    submitBtn.disabled = false;
-                    emailInput.disabled = false;
-                    btnLabel.textContent = 'Notify Me';
-                    btnArrow.classList.remove('hidden');
-                    btnSpinner.classList.add('hidden');
-                    showError(err.message || 'Network error. Please try again.');
-                }
-            });
+  /* Variable Chips */
+  .var-bar{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    flex-wrap:wrap;
+    margin-top:6px;
+  }
+  .var-chip{
+    padding:3px 8px;
+    border-radius:6px;
+    background:rgba(90,141,238,0.14);
+    border:1px solid rgba(90,141,238,0.3);
+    color:#9ec0ff;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    cursor:pointer;
+    transition:all 0.15s ease;
+  }
+  .var-chip:hover{background:rgba(90,141,238,0.28);color:#fff}
 
-            // One-Click Email Copy Helper
-            const copyEmailBtn = document.getElementById('copy-email-btn');
-            const copyBadge = document.getElementById('copy-badge');
+  /* Code Snippet Box */
+  .code-box{
+    background:#080c16;
+    border:1px solid var(--border-strong);
+    border-radius:12px;
+    padding:12px 14px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    line-height:1.55;
+    color:#b8d0ff;
+    overflow-x:auto;
+    white-space:pre;
+    max-height:220px;
+  }
 
-            copyEmailBtn.addEventListener('click', () => {
-                const studioEmail = 'help@nirvexstudio.space';
-                navigator.clipboard?.writeText(studioEmail).then(() => {
-                    copyBadge.textContent = 'Copied';
-                    copyBadge.classList.add('!bg-emerald-600', '!text-white');
-                    setTimeout(() => {
-                        copyBadge.textContent = 'Copy';
-                        copyBadge.classList.remove('!bg-emerald-600', '!text-white');
-                    }, 2000);
-                });
-            });
+  /* Live Email Preview */
+  .email-preview-shell{
+    border-radius:14px;
+    background:#090d16;
+    border:1px solid var(--border-strong);
+    padding:14px;
+  }
+  .email-preview-card{
+    border-radius:12px;
+    background:#131826;
+    border:1px solid #252e47;
+    overflow:hidden;
+    box-shadow:0 8px 24px rgba(0,0,0,0.4);
+  }
+  .email-preview-header{
+    padding:14px 16px;
+    background:linear-gradient(90deg,#ff3b7f,#5865f2);
+    color:#fff;
+  }
+  .email-preview-brand{font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;opacity:0.9}
+  .email-preview-subj{font-size:15px;font-weight:800;margin-top:3px;word-break:break-word}
+  .email-preview-body{
+    padding:16px;
+    font-size:13px;
+    line-height:1.6;
+    color:#dbe3f7;
+    white-space:pre-wrap;
+    word-break:break-word;
+    max-height:190px;
+    overflow-y:auto;
+  }
+  .email-preview-footer{
+    padding:10px 16px;
+    background:#0e121e;
+    border-top:1px solid #20283e;
+    font-size:11px;
+    color:#8e9bb5;
+  }
+
+  /* Live Discord Embed & Banner Preview */
+  .discord-embed-preview{
+    margin-top:14px;
+    padding:12px 14px;
+    border-radius:8px;
+    background:#2b2d31;
+    border-left:4px solid #5865F2;
+  }
+  .discord-embed-title{font-size:13.5px;font-weight:700;color:#fff;margin-bottom:4px}
+  .discord-embed-desc{font-size:12.5px;color:#dbdee1;line-height:1.45;white-space:pre-wrap}
+
+  .banner-preview{
+    margin-top:14px;
+    padding:10px 14px;
+    border-radius:10px;
+    background:linear-gradient(90deg, rgba(90,141,238,0.22), rgba(155,92,246,0.22));
+    border:1px solid rgba(90,141,238,0.38);
+    font-size:12.5px;
+    font-weight:600;
+    color:#eef3fb;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+
+  /* Lists & Tables */
+  .item-list{display:flex;flex-direction:column;gap:9px;max-height:460px;overflow-y:auto}
+  .list-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:11px 13px;
+    border-radius:12px;
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--border);
+    transition:background 0.18s ease, border-color 0.18s ease;
+  }
+  .list-row:hover{background:rgba(255,255,255,0.055);border-color:var(--border-strong)}
+  .row-left{display:flex;align-items:center;gap:11px;min-width:0}
+  .guild-icon{
+    width:38px;
+    height:38px;
+    border-radius:11px;
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    font-size:14px;
+    flex-shrink:0;
+    object-fit:cover;
+  }
+  .row-title{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+
+  .table-wrap{overflow-x:auto;max-height:430px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th, td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--border)}
+  th{
+    color:var(--muted);
+    font-size:10.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    position:sticky;
+    top:0;
+    background:#0f1628;
+    z-index:2;
+  }
+  tr:hover td{background:rgba(255,255,255,0.02)}
+
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:3px 9px;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:700;
+  }
+  .badge-user{background:rgba(90,141,238,0.18);color:#8ab4ff}
+  .badge-guild{background:rgba(155,92,246,0.18);color:#d29eff}
+  .badge-sent{background:rgba(0,230,118,0.14);color:var(--success);border:1px solid rgba(0,230,118,0.3)}
+  .badge-failed{background:rgba(255,77,109,0.14);color:#ff7b96;border:1px solid rgba(255,77,109,0.3)}
+  .badge-warn{background:rgba(255,171,0,0.14);color:var(--warning);border:1px solid rgba(255,171,0,0.3)}
+
+  .toast-container{
+    position:fixed;
+    bottom:22px;
+    right:22px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    z-index:9999;
+  }
+  .toast{
+    background:rgba(13,19,35,0.96);
+    backdrop-filter:blur(14px);
+    border:1px solid var(--border-strong);
+    color:#fff;
+    padding:11px 15px;
+    border-radius:12px;
+    font-size:13px;
+    font-weight:600;
+    box-shadow:0 14px 32px rgba(0,0,0,0.6);
+    animation:fadeSlideUp 0.25s var(--ease-smooth);
+  }
+
+  @keyframes fadeSlideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes pulseRing{
+    0%{box-shadow:0 0 0 0 rgba(0,230,118,0.65)}
+    70%{box-shadow:0 0 0 7px rgba(0,230,118,0)}
+    100%{box-shadow:0 0 0 0 rgba(0,230,118,0)}
+  }
+
+  @media (max-width:1024px){
+    .app-shell.visible{grid-template-columns:1fr}
+    .sidebar{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border);padding:14px 16px}
+    .brand-box{padding-bottom:12px;margin-bottom:10px}
+    .nav-group-label{display:none}
+    .nav-list{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+    .nav-item{width:auto;white-space:nowrap}
+    .sidebar-footer{flex-direction:row;align-items:center;justify-content:space-between;padding-top:10px}
+    .grid-mail{grid-template-columns:1fr}
+  }
+  @media (max-width:860px){
+    .stats-grid{grid-template-columns:repeat(2, 1fr)}
+    .grid-2{grid-template-columns:1fr}
+    .main-area{padding:18px 14px 40px}
+  }
+  @media (max-width:520px){
+    .stats-grid{grid-template-columns:1fr}
+    .inline-fields{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<!-- AUTH / SECURITY GATE -->
+<div id="gateWrapper" class="gate-wrapper">
+  <div id="gateView" class="gate-card">
+    <div class="gate-logo" id="gateIcon">NX</div>
+    <h2 id="gateTitle">Verifying Owner Session...</h2>
+    <p id="gateDesc">Authenticating your Discord OAuth2 token and bot ownership credentials.</p>
+    <div id="gateActions" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;"></div>
+  </div>
+</div>
+
+<!-- MAIN ADMIN SHELL -->
+<div id="appShell" class="app-shell">
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand-box">
+        <div class="brand-badge">NX</div>
+        <div>
+          <div class="brand-title">Nirvex Studio</div>
+          <div class="brand-sub">Owner Control Center</div>
+        </div>
+      </div>
+
+      <div class="nav-group-label">Operations</div>
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-tab="tabOverview" data-title="Bot & System Controls" data-sub="Manage live presence, slash command sync, and core diagnostics.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Bot &amp; Controls</span>
+          </span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="tabMail" data-title="Official Mail Studio" data-sub="Dispatch branded emails via help@nirvexstudio.space and monitor SMTP logs.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <span>Mail Studio</span>
+          </span>
+          <span class="nav-pill" id="tabMailCount">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="tabAutoresponder" data-title="Universal Autoresponder & Whitelist" data-sub="Create reusable autoresponder campaigns, connect any website, and manage whitelisted users.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span>Autoresponder</span>
+          </span>
+          <span class="nav-pill" id="tabWhitelistCount">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="tabServers" data-title="Connected Discord Servers" data-sub="Inspect active guilds, member reach, and manage bot presence.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>Servers</span>
+          </span>
+          <span class="nav-pill" id="tabGuildCount">0</span>
+        </button>
+      </nav>
+
+      <div class="nav-group-label">Moderation &amp; Studio</div>
+      <nav class="nav-list">
+        <button type="button" class="nav-item" data-tab="tabSecurity" data-title="Security & Audit Logs" data-sub="Control user/server access blocklists and monitor webhook sync events.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Security &amp; Logs</span>
+          </span>
+          <span class="nav-pill" id="tabBlockedCount">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="tabStudio" data-title="Web Banner & Global Templates" data-sub="Publish site-wide announcements and global embed templates for Studio users.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Banner &amp; Templates</span>
+          </span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="tabTranscripts" data-title="Ticket HTML Transcripts" data-sub="Preview or delete archived support ticket transcripts stored on your server.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Transcripts</span>
+          </span>
+          <span class="nav-pill" id="tabTranscriptCount">0</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="admin-profile-card">
+        <img id="adminAvatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Owner">
+        <div class="admin-profile-info">
+          <div class="admin-profile-name" id="adminName">Owner</div>
+          <div class="admin-profile-role">Verified Bot Owner</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <a href="./index.html" class="btn btn-ghost btn-sm" style="flex:1;">&larr; Studio</a>
+        <button type="button" class="btn btn-danger btn-sm" id="logoutAdminBtn">Logout</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT WORKSPACE -->
+  <main class="main-area">
+    <header class="topbar">
+      <div class="page-heading">
+        <h1 id="pageTitle">Bot &amp; System Controls</h1>
+        <p id="pageSub">Manage live presence, slash command sync, and core diagnostics.</p>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="live-chip">
+          <span class="pulse-dot"></span>
+          <span id="liveStatusText">Bot Online</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="autoRefreshBtn">Auto-Sync: OFF</button>
+        <button type="button" class="btn btn-primary btn-sm" id="refreshAllBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI TELEMETRY CARDS -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Bot Latency &amp; Uptime</span>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+        </div>
+        <div class="stat-val" id="statPing">-- ms</div>
+        <div class="stat-sub" id="statUptime">Uptime: --</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Connected Servers</span>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
+        </div>
+        <div class="stat-val" id="statGuilds">0</div>
+        <div class="stat-sub" id="statMembers">0 Total Members</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Whitelisted Users</span>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+        </div>
+        <div class="stat-val" id="statWhitelistTotal">0</div>
+        <div class="stat-sub" id="statCampaignsCount">0 Active Campaigns</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Official Mail Desk</span>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
+        </div>
+        <div class="stat-val" id="statEmailsSent">0</div>
+        <div class="stat-sub" id="statMailFrom">help@nirvexstudio.space</div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: BOT & CONTROLS                                        -->
+    <!-- ============================================================ -->
+    <div class="tab-pane active" id="tabOverview">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Live Bot Presence</h3>
+          </div>
+          <div class="inline-fields form-row">
+            <div>
+              <label>Online Status</label>
+              <select id="presenceStatus">
+                <option value="online">🟢 Online</option>
+                <option value="idle">🟡 Idle</option>
+                <option value="dnd">🔴 Do Not Disturb</option>
+              </select>
+            </div>
+            <div>
+              <label>Activity Type</label>
+              <select id="presenceType">
+                <option value="watching">Watching</option>
+                <option value="playing">Playing</option>
+                <option value="listening">Listening to</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Status Text</label>
+            <input type="text" id="presenceText" placeholder="Nirvex Embed Studio | /webhook" />
+          </div>
+          <button type="button" class="btn btn-primary" id="savePresenceBtn">Update Bot Status</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Quick Maintenance &amp; Telemetry</h3>
+          </div>
+          <p style="font-size:13px;color:var(--muted);margin-top:0;line-height:1.55;">
+            Re-sync global slash commands across Discord or jump straight into Mail Studio and Universal Autoresponders.
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+            <button type="button" class="btn btn-success" id="syncCommandsBtn">Sync Slash Commands</button>
+            <button type="button" class="btn btn-primary" onclick="switchTab('tabAutoresponder')">Manage Autoresponders &rarr;</button>
+            <button type="button" class="btn btn-danger" id="clearLogsQuickBtn">Clear Webhook Logs</button>
+          </div>
+
+          <div style="margin-top:18px;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);font-size:12px;">
+            <div style="display:flex;justify-content:space-between;gap:10px;">
+              <span style="color:var(--muted);font-weight:600;">Active Backend Endpoint:</span>
+              <span class="mono" id="apiEndpointDisplay" style="color:#8ab4ff;">--</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:10px;">
+              <span style="color:var(--muted);font-weight:600;">Authorized Owner IDs:</span>
+              <span class="mono" id="ownerIdsDisplay" style="color:#dce4f2;">--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: MAIL STUDIO (help@nirvexstudio.space)                 -->
+    <!-- ============================================================ -->
+    <div class="tab-pane" id="tabMail">
+      <div class="grid-mail" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Compose Official Email</h3>
+            <span id="smtpStatusBadge" class="badge badge-warn">Checking SMTP...</span>
+          </div>
+
+          <div class="preset-bar">
+            <span class="preset-label">Quick Presets:</span>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="applyMailPreset('support')">Support Reply</button>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="applyMailPreset('collab')">Partnership</button>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="applyMailPreset('update')">Service Notice</button>
+            <button type="button" class="btn btn-ghost btn-xs" onclick="applyMailPreset('clear')">Clear</button>
+          </div>
+
+          <div class="inline-fields form-row">
+            <div>
+              <label>From Address</label>
+              <input type="text" id="mailFromDisplay" value="help@nirvexstudio.space" disabled />
+            </div>
+            <div>
+              <label>Sender Display Name</label>
+              <input type="text" id="mailFromName" value="Nirvex Studio" />
+            </div>
+          </div>
+
+          <div class="inline-fields form-row">
+            <div>
+              <label>Recipient (To) — comma-separated *</label>
+              <input type="text" id="mailTo" placeholder="client@example.com, user@domain.com" />
+            </div>
+            <div>
+              <label>Reply-To (Optional)</label>
+              <input type="email" id="mailReplyTo" placeholder="help@nirvexstudio.space" />
+            </div>
+          </div>
+
+          <div class="inline-fields form-row">
+            <div>
+              <label>CC (Optional)</label>
+              <input type="text" id="mailCc" placeholder="cc@example.com" />
+            </div>
+            <div>
+              <label>BCC (Optional)</label>
+              <input type="text" id="mailBcc" placeholder="bcc@example.com" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label>Subject *</label>
+            <input type="text" id="mailSubject" placeholder="Official response from Nirvex Studio" />
+          </div>
+
+          <div class="form-row">
+            <label>Message Body * <span style="font-weight:500;color:var(--dim);">(Ctrl+Enter to send)</span></label>
+            <textarea id="mailBody" rows="6" placeholder="Write your message here..."></textarea>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;">
+            <label class="checkbox-row" style="margin:0;">
+              <input type="checkbox" id="mailUseTemplate" checked />
+              <span>Use Nirvex Studio Branded HTML Email Card</span>
+            </label>
+            <button type="button" class="btn btn-primary" id="sendMailBtn"><span>Send Email Now</span></button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <div class="card-header" style="margin-bottom:10px;">
+              <h3 class="card-title">Live Recipient Preview</h3>
+              <span id="previewModeBadge" class="badge badge-user">Branded HTML</span>
+            </div>
+
+            <div class="email-preview-shell">
+              <div class="email-preview-card">
+                <div class="email-preview-header" id="emailPreviewHeader">
+                  <div class="email-preview-brand" id="previewBrandLabel">NIRVEX STUDIO</div>
+                  <div class="email-preview-subj" id="previewSubject">Official response from Nirvex Studio</div>
+                </div>
+                <div class="email-preview-body" id="previewBody">Your message preview will appear here as you type...</div>
+                <div class="email-preview-footer" id="previewFooter">
+                  Sent from <strong>help@nirvexstudio.space</strong> &bull; Nirvex Studio Official Support
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">SMTP Server Settings</h3>
+            </div>
+            <div class="inline-fields form-row">
+              <div>
+                <label>From Email</label>
+                <input type="email" id="cfgFromEmail" value="help@nirvexstudio.space" />
+              </div>
+              <div>
+                <label>Default Sender Name</label>
+                <input type="text" id="cfgFromName" value="Nirvex Studio" />
+              </div>
+            </div>
+            <div class="inline-fields form-row">
+              <div>
+                <label>SMTP Host</label>
+                <input type="text" id="cfgSmtpHost" value="smartweb.ateex.cloud" />
+              </div>
+              <div>
+                <label>SMTP Port</label>
+                <input type="number" id="cfgSmtpPort" value="465" />
+              </div>
+            </div>
+            <div class="inline-fields form-row">
+              <div>
+                <label>SMTP Username</label>
+                <input type="text" id="cfgSmtpUser" value="help@nirvexstudio.space" />
+              </div>
+              <div>
+                <label>SMTP Password (optional)</label>
+                <input type="password" id="cfgSmtpPass" placeholder="••••••••••••" />
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+              <button type="button" class="btn btn-success" id="saveEmailCfgBtn">Save SMTP Config</button>
+              <button type="button" class="btn btn-ghost" id="testSmtpBtn">Test SMTP Connection</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Dispatched Email Logs</h3>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="text" id="mailLogSearch" placeholder="Search recipient or subject..." style="max-width:220px;padding:6px 10px;font-size:12px;" />
+            <button type="button" class="btn btn-danger btn-sm" id="clearMailLogsBtn">Clear Mail Logs</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Recipient</th>
+                <th>Subject</th>
+                <th>Sent By</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="mailLogsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: UNIVERSAL AUTORESPONDER & WHITELIST                   -->
+    <!-- ============================================================ -->
+    <div class="tab-pane" id="tabAutoresponder">
+      <div class="grid-mail" style="margin-bottom:18px;">
+        <!-- Left: Create / Edit Universal Autoresponder Campaign -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Configure Autoresponder Campaign</h3>
+            <button type="button" class="btn btn-ghost btn-xs" id="resetArFormBtn">+ New Campaign</button>
+          </div>
+
+          <div class="inline-fields form-row">
+            <div>
+              <label>Campaign Slug ID * (for API)</label>
+              <input type="text" id="arId" placeholder="e.g. nirvex-launch" value="nirvex-launch" />
+            </div>
+            <div>
+              <label>Campaign Display Name *</label>
+              <input type="text" id="arName" placeholder="e.g. Nirvex Studio Launch Whitelist" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label>Auto-Reply Email Subject *</label>
+            <input type="text" id="arSubject" placeholder="You're Whitelisted! Welcome to Nirvex Studio ✨" />
+          </div>
+
+          <div class="form-row">
+            <label>Auto-Reply Message Body *</label>
+            <textarea id="arBody" rows="6" placeholder="Hey {{name}},&#10;&#10;You're officially whitelisted (Spot #{{position}})..."></textarea>
+            <div class="var-bar">
+              <span style="font-size:11px;color:var(--dim);font-weight:600;">Insert Variable:</span>
+              <button type="button" class="var-chip" onclick="insertArVar('{{name}}')">{{name}}</button>
+              <button type="button" class="var-chip" onclick="insertArVar('{{email}}')">{{email}}</button>
+              <button type="button" class="var-chip" onclick="insertArVar('{{position}}')">{{position}}</button>
+              <button type="button" class="var-chip" onclick="insertArVar('{{campaign}}')">{{campaign}}</button>
+              <button type="button" class="var-chip" onclick="insertArVar('{{date}}')">{{date}}</button>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;">
+            <div style="display:flex;gap:16px;flex-wrap:wrap;">
+              <label class="checkbox-row" style="margin:0;">
+                <input type="checkbox" id="arEnabled" checked />
+                <span>Active (Auto-send on signup)</span>
+              </label>
+              <label class="checkbox-row" style="margin:0;">
+                <input type="checkbox" id="arUseTemplate" checked />
+                <span>Branded HTML Card</span>
+              </label>
+            </div>
+            <button type="button" class="btn btn-primary" id="saveArBtn">Save Campaign Rule</button>
+          </div>
+        </div>
+
+        <!-- Right: Active Campaigns List + Universal Website Code Snippet -->
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Saved Campaigns (Click to Edit)</h3>
+            </div>
+            <div class="item-list" id="arCampaignsList" style="max-height:220px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="margin-bottom:10px;">
+              <h3 class="card-title">Universal Website API Snippet</h3>
+              <button type="button" class="btn btn-success btn-xs" id="copySnippetBtn">Copy JS Code</button>
+            </div>
+            <p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.5;">
+              Connect any website form to <span class="mono" style="color:#8ab4ff;">POST /api/public/subscribe</span> with the selected Campaign ID:
+            </p>
+            <div class="code-box" id="universalSnippetBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Whitelisted Subscribers & Launch Broadcast -->
+      <div class="grid-2" style="margin-bottom:18px;">
+        <!-- Manual Add to Whitelist -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Manually Whitelist Email</h3>
+          </div>
+          <div class="inline-fields form-row">
+            <div>
+              <label>Target Campaign</label>
+              <select id="wlManualCampaign"></select>
+            </div>
+            <div>
+              <label>Name (Optional)</label>
+              <input type="text" id="wlManualName" placeholder="Vinayak" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Email Address *</label>
+            <input type="email" id="wlManualEmail" placeholder="user@example.com" />
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <label class="checkbox-row" style="margin:0;">
+              <input type="checkbox" id="wlManualSendMail" checked />
+              <span>Trigger Autoresponder Email</span>
+            </label>
+            <button type="button" class="btn btn-success" id="wlManualAddBtn">+ Add to Whitelist</button>
+          </div>
+        </div>
+
+        <!-- Bulk Launch Broadcast to Whitelist -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Notify Whitelist (Launch Blast)</h3>
+          </div>
+          <div class="inline-fields form-row">
+            <div>
+              <label>Audience Campaign</label>
+              <select id="bcCampaign"></select>
+            </div>
+            <div>
+              <label>Broadcast Subject *</label>
+              <input type="text" id="bcSubject" placeholder="We Are Live! 🚀 Nirvex Studio is Open" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Launch Message * <span style="font-weight:500;color:var(--dim);">(Supports {{name}}, {{email}}, {{position}})</span></label>
+            <textarea id="bcBody" rows="2" placeholder="Hey {{name}}, our platform is officially live! Check it out now..."></textarea>
+          </div>
+          <button type="button" class="btn btn-primary" id="sendBroadcastBtn">Send Broadcast to Whitelist</button>
+        </div>
+      </div>
+
+      <!-- Whitelisted Users Table -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Whitelisted Users Directory</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="wlFilterCampaign" style="max-width:190px;padding:6px 10px;font-size:12px;">
+              <option value="all">All Campaigns</option>
+            </select>
+            <input type="text" id="wlSearch" placeholder="Search email or source..." style="max-width:200px;padding:6px 10px;font-size:12px;" />
+            <button type="button" class="btn btn-ghost btn-sm" id="exportWhitelistBtn">Export CSV</button>
+            <button type="button" class="btn btn-danger btn-sm" id="clearWhitelistBtn">Clear List</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Spot</th>
+                <th>Email &amp; Name</th>
+                <th>Campaign</th>
+                <th>Auto-Mail</th>
+                <th>Source / Time</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="whitelistTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: CONNECTED SERVERS                                     -->
+    <!-- ============================================================ -->
+    <div class="tab-pane" id="tabServers">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Bot-Connected Discord Servers</h3>
+          <input type="text" id="serverSearch" placeholder="Search server name or ID..." style="max-width:260px;" />
+        </div>
+        <div class="item-list" id="serversList"></div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: SECURITY & LOGS                                       -->
+    <!-- ============================================================ -->
+    <div class="tab-pane" id="tabSecurity">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Block User or Server ID</h3>
+          </div>
+          <div class="inline-fields form-row">
+            <div>
+              <label>Target Type</label>
+              <select id="blockType">
+                <option value="user">Discord User ID</option>
+                <option value="guild">Discord Server ID</option>
+              </select>
+            </div>
+            <div>
+              <label>Discord ID</label>
+              <input type="text" id="blockTargetId" placeholder="e.g. 123456789012345678" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Reason (Optional)</label>
+            <input type="text" id="blockReason" placeholder="Spam / Abuse" />
+          </div>
+          <button type="button" class="btn btn-danger" id="addBlockBtn">+ Block ID</button>
+
+          <h4 style="margin:20px 0 10px;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;">Active Blocklist</h4>
+          <div class="item-list" id="blockedList" style="max-height:240px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Recent Webhook Sync Logs</h3>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="text" id="logSearch" placeholder="Filter logs..." style="max-width:170px;padding:6px 10px;font-size:12px;" />
+              <button type="button" class="btn btn-danger btn-sm" id="clearLogsBtn">Clear Logs</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Server / Channel</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 6: BANNER & GLOBAL TEMPLATES                             -->
+    <!-- ============================================================ -->
+    <div class="tab-pane" id="tabStudio">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Website Global Announcement Banner</h3>
+          </div>
+          <div class="form-row">
+            <label>Banner Status</label>
+            <select id="bannerEnabled">
+              <option value="false">Disabled (Hidden)</option>
+              <option value="true">Enabled (Visible on Website)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Banner Message</label>
+            <input type="text" id="bannerText" placeholder="e.g. 🚀 New Embed Templates are now live!" />
+          </div>
+          <button type="button" class="btn btn-primary" id="saveBannerBtn">Save Banner Settings</button>
+
+          <div class="banner-preview">
+            <span id="bannerPreviewText">Banner preview will appear here...</span>
+            <span class="badge badge-warn" id="bannerPreviewState">Hidden</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Global Studio Templates</h3>
+          </div>
+          <div class="inline-fields form-row">
+            <div>
+              <label>Template Name</label>
+              <input type="text" id="tplName" placeholder="e.g. Support Notice" />
+            </div>
+            <div>
+              <label>Embed Color</label>
+              <input type="color" id="tplColor" value="#5865F2" style="height:38px;padding:2px;cursor:pointer;" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Embed Title</label>
+            <input type="text" id="tplTitle" placeholder="Official Notice" />
+          </div>
+          <div class="form-row">
+            <label>Embed Description</label>
+            <textarea id="tplDesc" rows="3" placeholder="Write embed description..."></textarea>
+          </div>
+          <button type="button" class="btn btn-success" id="addGlobalTplBtn">+ Publish Global Template</button>
+
+          <div class="discord-embed-preview" id="embedPreviewCard">
+            <div class="discord-embed-title" id="embedPreviewTitle">Official Notice</div>
+            <div class="discord-embed-desc" id="embedPreviewDesc">Live Discord embed preview updates as you type...</div>
+          </div>
+
+          <div class="item-list" id="globalTemplatesList" style="margin-top:14px;max-height:190px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 7: TICKET TRANSCRIPTS                                    -->
+    <!-- ============================================================ -->
+    <div class="tab-pane" id="tabTranscripts">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Saved Ticket HTML Transcripts</h3>
+          <input type="text" id="transcriptSearch" placeholder="Filter transcript filename..." style="max-width:240px;" />
+        </div>
+        <div class="item-list" id="transcriptsList"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const DISCORD_CLIENT_ID = "1392734895515631616";
+const CANONICAL_VERCEL_URI = "https://webhookmessagesender.vercel.app/";
+const urlParams = new URLSearchParams(window.location.search);
+const BOT_API_BASE = urlParams.get('api')
+  ? urlParams.get('api').replace(/\/$/, '')
+  : (window.location.protocol === "https:" ? "/bot-api" : "http://rice.spinex.cloud:19206");
+
+const $ = id => document.getElementById(id);
+let discordAccessToken = localStorage.getItem('nirvex_discord_token') || null;
+let cachedGuilds = [];
+let cachedLogs = [];
+let cachedMailLogs = [];
+let cachedTranscripts = [];
+let cachedAutoresponders = [];
+let cachedWhitelist = [];
+let autoRefreshTimer = null;
+let arEditorInitialized = false;
+
+function escapeHtml(s = '') {
+  return String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function showToast(msg, type = 'info') {
+  const c = $('toastContainer');
+  while (c.children.length >= 3) c.firstElementChild.remove();
+  const el = document.createElement('div');
+  el.className = 'toast';
+  const icon = type === 'success' ? '✅' : type === 'error' ? '⚠️' : '🔔';
+  el.textContent = `${icon} ${msg}`;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function copyText(text, label = 'Copied') {
+  navigator.clipboard?.writeText(text).then(() => showToast(`${label}`, 'success'));
+}
+
+function getDiscordAuthUrl() {
+  return (
+    `https://discord.com/api/oauth2/authorize` +
+    `?client_id=${encodeURIComponent(DISCORD_CLIENT_ID)}` +
+    `&redirect_uri=${encodeURIComponent(CANONICAL_VERCEL_URI)}` +
+    `&response_type=token` +
+    `&scope=${encodeURIComponent("identify guilds")}`
+  );
+}
+
+function logoutSession() {
+  localStorage.removeItem('nirvex_discord_token');
+  discordAccessToken = null;
+  if (autoRefreshTimer) {
+    clearInterval(autoRefreshTimer);
+    autoRefreshTimer = null;
+  }
+  renderGate(
+    'NX',
+    'Logged Out',
+    'Login with your Discord Owner account to access the Nirvex Studio Admin Control Center.',
+    `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>
+     <a class="btn btn-ghost" href="./index.html">Go to Studio</a>`
+  );
+}
+
+async function withButtonLock(btn, fn) {
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  try {
+    await fn();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function adminFetch(path, options = {}) {
+  const headers = {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${discordAccessToken}`,
+    ...(options.headers || {})
+  };
+  const res = await fetch(`${BOT_API_BASE}${path}`, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function renderGate(icon, title, desc, buttonsHtml) {
+  $('appShell').classList.remove('visible');
+  $('gateWrapper').style.display = 'flex';
+  $('gateIcon').textContent = icon;
+  $('gateTitle').textContent = title;
+  $('gateDesc').textContent = desc;
+  $('gateActions').innerHTML = buttonsHtml;
+}
+
+function formatUptime(sec) {
+  const s = Number(sec || 0);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m ${s % 60}s`;
+}
+
+// ============================================================
+// TAB SWITCHER
+// ============================================================
+function switchTab(tabId) {
+  const targetBtn = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  if (targetBtn) {
+    targetBtn.classList.add('active');
+    $('pageTitle').textContent = targetBtn.dataset.title || 'Admin Control Center';
+    $('pageSub').textContent = targetBtn.dataset.sub || '';
+  }
+  $(tabId)?.classList.add('active');
+}
+
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+// ============================================================
+// AUTORESPONDER & WHITELIST RENDERING & HELPERS
+// ============================================================
+function insertArVar(token) {
+  const ta = $('arBody');
+  const start = ta.selectionStart || ta.value.length;
+  const end = ta.selectionEnd || ta.value.length;
+  ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
+  ta.focus();
+  ta.selectionStart = ta.selectionEnd = start + token.length;
+}
+
+function updateUniversalSnippet() {
+  const cid = $('arId').value.trim() || 'nirvex-launch';
+  const apiUrl = BOT_API_BASE.startsWith('http')
+    ? `${BOT_API_BASE}/api/public/subscribe`
+    : `${window.location.origin}${BOT_API_BASE}/api/public/subscribe`;
+
+  $('universalSnippetBox').textContent =
+`// Universal Whitelist & Autoresponder Integration
+const res = await fetch("${apiUrl}", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    campaign: "${cid}",
+    email: userEmail,
+    name: userName // optional
+  })
+});
+const data = await res.json();
+// data => { ok: true, whitelisted: true, mail_sent: true, position: 1 }`;
+}
+
+$('arId').addEventListener('input', updateUniversalSnippet);
+
+function loadCampaignIntoEditor(cid, silent = false) {
+  const c = cachedAutoresponders.find(x => x.id === cid);
+  if (!c) return;
+  $('arId').value = c.id;
+  $('arName').value = c.name || '';
+  $('arSubject').value = c.subject || '';
+  $('arBody').value = c.body || '';
+  $('arEnabled').checked = Boolean(c.enabled);
+  $('arUseTemplate').checked = Boolean(c.use_template);
+  updateUniversalSnippet();
+  if (!silent) showToast(`Loaded "${c.name}" into editor`, 'info');
+}
+
+function renderAutoresponders() {
+  const list = $('arCampaignsList');
+  if (!cachedAutoresponders.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:12.5px;padding:10px;">No autoresponder campaigns yet. Create one on the left!</div>`;
+  } else {
+    list.innerHTML = cachedAutoresponders.map(c => {
+      const count = cachedWhitelist.filter(w => w.campaign_id === c.id).length;
+      return `
+        <div class="list-row">
+          <div class="row-left" style="cursor:pointer;flex:1;" data-action="edit-ar" data-id="${escapeHtml(c.id)}">
+            <span class="badge ${c.enabled ? 'badge-sent' : 'badge-warn'}">${c.enabled ? 'ACTIVE' : 'PAUSED'}</span>
+            <div style="min-width:0;">
+              <div class="row-title">${escapeHtml(c.name)}</div>
+              <div class="row-sub"><span class="mono">${escapeHtml(c.id)}</span> &bull; ${count} whitelisted</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button type="button" class="btn btn-ghost btn-xs" data-action="edit-ar" data-id="${escapeHtml(c.id)}">Edit</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-action="toggle-ar" data-id="${escapeHtml(c.id)}">${c.enabled ? 'Pause' : 'Enable'}</button>
+            <button type="button" class="btn btn-danger btn-xs" data-action="delete-ar" data-id="${escapeHtml(c.id)}">Del</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Sync dropdowns across Whitelist, Broadcast & Filter
+  const optionsHtml = cachedAutoresponders.map(c =>
+    `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.id)})</option>`
+  ).join('');
+
+  $('wlManualCampaign').innerHTML = optionsHtml || `<option value="nirvex-launch">nirvex-launch</option>`;
+  $('bcCampaign').innerHTML = optionsHtml + `<option value="all">All Campaigns Combined</option>`;
+
+  const prevFilter = $('wlFilterCampaign').value || 'all';
+  $('wlFilterCampaign').innerHTML = `<option value="all">All Campaigns (${cachedWhitelist.length})</option>` + optionsHtml;
+  const hasPrev = Array.from($('wlFilterCampaign').options).some(o => o.value === prevFilter);
+  $('wlFilterCampaign').value = hasPrev ? prevFilter : 'all';
+}
+
+$('arCampaignsList').addEventListener('click', async (e) => {
+  const editEl = e.target.closest('[data-action="edit-ar"]');
+  if (editEl) {
+    loadCampaignIntoEditor(editEl.dataset.id);
+    return;
+  }
+
+  const toggleBtn = e.target.closest('button[data-action="toggle-ar"]');
+  if (toggleBtn) {
+    const id = toggleBtn.dataset.id;
+    await withButtonLock(toggleBtn, async () => {
+      try {
+        await adminFetch('/api/admin/autoresponders', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'toggle', id })
         });
-    </script>
+        showToast('Campaign status toggled', 'success');
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+    return;
+  }
+
+  const delBtn = e.target.closest('button[data-action="delete-ar"]');
+  if (delBtn) {
+    const id = delBtn.dataset.id;
+    if (!confirm(`Delete campaign "${id}"?`)) return;
+    await withButtonLock(delBtn, async () => {
+      try {
+        await adminFetch('/api/admin/autoresponders', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'delete', id })
+        });
+        showToast('Campaign deleted', 'success');
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  }
+});
+
+function renderWhitelist() {
+  const campFilter = $('wlFilterCampaign').value || 'all';
+  const q = $('wlSearch').value.trim().toLowerCase();
+  const tbody = $('whitelistTableBody');
+
+  const filtered = cachedWhitelist.filter(w => {
+    const matchCamp = campFilter === 'all' || w.campaign_id === campFilter;
+    const matchQuery = !q ||
+      (w.email || '').toLowerCase().includes(q) ||
+      (w.name || '').toLowerCase().includes(q) ||
+      (w.source || '').toLowerCase().includes(q);
+    return matchCamp && matchQuery;
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;">No whitelisted users found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.slice().reverse().map((w, idx) => {
+    const spotNum = filtered.length - idx;
+    return `
+      <tr>
+        <td class="mono" style="color:#8ab4ff;font-weight:700;">#${spotNum}</td>
+        <td>
+          <b>${escapeHtml(w.email)}</b>
+          ${w.name ? `<br><span style="color:var(--muted);font-size:11px;">${escapeHtml(w.name)}</span>` : ''}
+        </td>
+        <td><span class="badge badge-guild mono">${escapeHtml(w.campaign_id || 'default')}</span></td>
+        <td>
+          ${w.mail_sent
+            ? `<span class="badge badge-sent">Sent</span>`
+            : `<span class="badge badge-warn">Skipped / Pending</span>`
+          }
+        </td>
+        <td>
+          <span style="font-size:11.5px;color:#dce4f2;">${escapeHtml(w.source || 'Website')}</span><br>
+          <span class="mono" style="font-size:10.5px;color:var(--muted);">${escapeHtml(w.subscribed_at || '')}</span>
+        </td>
+        <td>
+          <button type="button" class="btn btn-danger btn-xs" data-action="remove-wl" data-id="${escapeHtml(w.id)}">Remove</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+$('whitelistTableBody').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action="remove-wl"]');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  await withButtonLock(btn, async () => {
+    try {
+      await adminFetch('/api/admin/whitelist', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'remove', id })
+      });
+      showToast('Removed from whitelist', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+// ============================================================
+// LIVE PREVIEWS (EMAIL, DISCORD EMBED, WEB BANNER)
+// ============================================================
+function updateEmailPreview() {
+  const subj = $('mailSubject').value.trim() || 'Official response from Nirvex Studio';
+  const body = $('mailBody').value.trim() || 'Your message preview will appear here as you type...';
+  const senderName = $('mailFromName').value.trim() || 'Nirvex Studio';
+  const fromEmail = $('mailFromDisplay').value.trim() || 'help@nirvexstudio.space';
+  const useTemplate = $('mailUseTemplate').checked;
+
+  $('previewSubject').textContent = subj;
+  $('previewBody').textContent = body;
+  $('previewBrandLabel').textContent = senderName.toUpperCase();
+  $('previewFooter').innerHTML = `Sent from <strong>${escapeHtml(fromEmail)}</strong> &bull; ${escapeHtml(senderName)}`;
+
+  const headerEl = $('emailPreviewHeader');
+  const badgeEl = $('previewModeBadge');
+  if (useTemplate) {
+    headerEl.style.display = 'block';
+    badgeEl.className = 'badge badge-user';
+    badgeEl.textContent = 'Branded HTML';
+  } else {
+    headerEl.style.display = 'none';
+    badgeEl.className = 'badge badge-warn';
+    badgeEl.textContent = 'Plain Text';
+  }
+}
+
+['mailSubject', 'mailBody', 'mailFromName', 'mailUseTemplate'].forEach(id => {
+  $(id).addEventListener('input', updateEmailPreview);
+  $(id).addEventListener('change', updateEmailPreview);
+});
+
+function applyMailPreset(type) {
+  const presets = {
+    support: {
+      subject: 'Update Regarding Your Nirvex Studio Support Request',
+      body: 'Hello,\n\nThank you for reaching out to Nirvex Studio Support. We have reviewed your request and resolved the issue on our end.\n\nIf you need any further assistance, simply reply directly to this email.\n\nBest regards,\nNirvex Studio Team'
+    },
+    collab: {
+      subject: 'Collaboration & Partnership Inquiry — Nirvex Studio',
+      body: 'Hello,\n\nWe loved checking out your recent work and would love to discuss a potential collaboration with Nirvex Studio.\n\nLet us know your availability this week so we can share more details.\n\nWarm regards,\nNirvex Studio'
+    },
+    update: {
+      subject: 'Important Service Notice — Nirvex Studio',
+      body: 'Hello,\n\nThis is a quick update regarding new features and scheduled improvements across Nirvex Studio services.\n\nThank you for being a valued part of our community.\n\nBest regards,\nNirvex Studio'
+    },
+    clear: { subject: '', body: '' }
+  };
+  const chosen = presets[type];
+  if (!chosen) return;
+  $('mailSubject').value = chosen.subject;
+  $('mailBody').value = chosen.body;
+  updateEmailPreview();
+}
+
+function updateEmbedPreview() {
+  $('embedPreviewCard').style.borderLeftColor = $('tplColor').value || '#5865F2';
+  $('embedPreviewTitle').textContent = $('tplTitle').value.trim() || 'Official Notice';
+  $('embedPreviewDesc').textContent = $('tplDesc').value.trim() || 'Live Discord embed preview updates as you type...';
+}
+['tplColor', 'tplTitle', 'tplDesc'].forEach(id => $(id).addEventListener('input', updateEmbedPreview));
+
+function updateBannerPreview() {
+  const enabled = $('bannerEnabled').value === 'true';
+  const text = $('bannerText').value.trim() || 'Banner preview will appear here...';
+  $('bannerPreviewText').textContent = text;
+  const stateBadge = $('bannerPreviewState');
+  if (enabled) {
+    stateBadge.className = 'badge badge-sent';
+    stateBadge.textContent = 'Visible Live';
+  } else {
+    stateBadge.className = 'badge badge-warn';
+    stateBadge.textContent = 'Hidden';
+  }
+}
+['bannerEnabled', 'bannerText'].forEach(id => {
+  $(id).addEventListener('input', updateBannerPreview);
+  $(id).addEventListener('change', updateBannerPreview);
+});
+
+// ============================================================
+// MAIL LOGS / SERVERS / BLOCKLIST / LOGS / TEMPLATES / TRANSCRIPTS
+// ============================================================
+function renderMailLogs(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const tbody = $('mailLogsTableBody');
+  const filtered = (cachedMailLogs || []).filter(m =>
+    !q ||
+    (m.to || '').toLowerCase().includes(q) ||
+    (m.subject || '').toLowerCase().includes(q) ||
+    (m.sent_by || '').toLowerCase().includes(q)
+  );
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:18px;">No dispatched email logs yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.slice().reverse().map(m => `
+    <tr>
+      <td>${m.status === 'sent' ? `<span class="badge badge-sent">SENT</span>` : `<span class="badge badge-failed" title="${escapeHtml(m.error || 'Failed')}">FAILED</span>`}</td>
+      <td><b>${escapeHtml(m.to || '')}</b>${m.cc ? `<br><span style="color:var(--muted);font-size:11px;">CC: ${escapeHtml(m.cc)}</span>` : ''}</td>
+      <td>${escapeHtml(m.subject || '')}${m.error ? `<br><span style="color:#ff7b96;font-size:11px;">${escapeHtml(m.error)}</span>` : ''}</td>
+      <td style="color:var(--muted);font-size:11.5px;">${escapeHtml(m.sent_by || '')}</td>
+      <td class="mono" style="color:var(--muted);font-size:11px;">${escapeHtml(m.time || '')}</td>
+    </tr>
+  `).join('');
+}
+
+function renderServers(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const list = $('serversList');
+  const filtered = cachedGuilds.filter(g => (g.name || '').toLowerCase().includes(q) || String(g.id).includes(q));
+  if (!filtered.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:14px;text-align:center;">No servers found.</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(g => `
+    <div class="list-row">
+      <div class="row-left">
+        ${g.icon ? `<img class="guild-icon" src="${escapeHtml(g.icon)}" alt="">` : `<div class="guild-icon">${escapeHtml((g.name?.[0] || 'S').toUpperCase())}</div>`}
+        <div style="min-width:0;">
+          <div class="row-title">${escapeHtml(g.name)}</div>
+          <div class="row-sub">ID: <span class="mono">${escapeHtml(g.id)}</span> &bull; ${Number(g.member_count || 0).toLocaleString()} members</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:7px;flex-shrink:0;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="copyText('${escapeHtml(g.id)}', 'Server ID copied')">Copy ID</button>
+        <button type="button" class="btn btn-danger btn-sm" data-action="leave-guild" data-id="${escapeHtml(g.id)}" data-name="${escapeHtml(g.name)}">Leave</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+$('serversList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action="leave-guild"]');
+  if (!btn) return;
+  if (!confirm(`Make the bot leave "${btn.dataset.name}"?`)) return;
+  await withButtonLock(btn, async () => {
+    try {
+      await adminFetch('/api/admin/leave-guild', { method: 'POST', body: JSON.stringify({ guild_id: btn.dataset.id }) });
+      showToast(`Bot left ${btn.dataset.name}`, 'success');
+      await loadDashboard();
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+});
+
+function renderBlocked(blocked) {
+  const list = $('blockedList');
+  const rows = [...(blocked.users || []).map(x => ({ type: 'user', ...x })), ...(blocked.guilds || []).map(x => ({ type: 'guild', ...x }))];
+  if (!rows.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:12.5px;padding:8px;">No blocked users or servers.</div>`;
+    return;
+  }
+  list.innerHTML = rows.map(item => `
+    <div class="list-row">
+      <div class="row-left">
+        <span class="badge ${item.type === 'user' ? 'badge-user' : 'badge-guild'}">${item.type.toUpperCase()}</span>
+        <div>
+          <div class="row-title mono">${escapeHtml(item.id)}</div>
+          <div class="row-sub">${escapeHtml(item.reason || 'No reason specified')}</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="unblock" data-type="${escapeHtml(item.type)}" data-id="${escapeHtml(item.id)}">Unblock</button>
+    </div>
+  `).join('');
+}
+
+$('blockedList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action="unblock"]');
+  if (!btn) return;
+  await withButtonLock(btn, async () => {
+    try {
+      await adminFetch('/api/admin/block', { method: 'POST', body: JSON.stringify({ action: 'remove', target_type: btn.dataset.type, target_id: btn.dataset.id }) });
+      showToast(`Unblocked ${btn.dataset.id}`, 'success');
+      await loadDashboard();
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+});
+
+function renderLogs(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const tbody = $('logsTableBody');
+  const filtered = (cachedLogs || []).filter(l =>
+    !q || (l.username || '').toLowerCase().includes(q) || String(l.user_id || '').includes(q) ||
+    (l.guild_name || '').toLowerCase().includes(q) || (l.channel_name || '').toLowerCase().includes(q)
+  );
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);text-align:center;padding:16px;">No matching webhook activity found.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.slice().reverse().map(l => `
+    <tr>
+      <td><b>${escapeHtml(l.username || 'Unknown')}</b><br><span class="mono" style="color:var(--muted);font-size:10.5px;">${escapeHtml(l.user_id || '')}</span></td>
+      <td>${escapeHtml(l.guild_name || '')}<br><span style="color:#8ab4ff;font-size:11px;">#${escapeHtml(l.channel_name || '')}</span></td>
+      <td class="mono" style="color:var(--muted);font-size:11px;">${escapeHtml(l.time || '')}</td>
+    </tr>
+  `).join('');
+}
+
+function renderGlobalTemplates(templates) {
+  const list = $('globalTemplatesList');
+  if (!templates || !templates.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:12.5px;padding:6px;">No custom global templates published yet.</div>`;
+    return;
+  }
+  list.innerHTML = templates.map(t => `
+    <div class="list-row">
+      <div class="row-left">
+        <div style="width:14px;height:14px;border-radius:4px;background:${escapeHtml(t.color || '#5865F2')};flex-shrink:0;"></div>
+        <div style="min-width:0;">
+          <div class="row-title">${escapeHtml(t.label)}</div>
+          <div class="row-sub">${escapeHtml(t.title || '')}</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-danger btn-sm" data-action="delete-tpl" data-id="${escapeHtml(t.id)}">Delete</button>
+    </div>
+  `).join('');
+}
+
+$('globalTemplatesList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action="delete-tpl"]');
+  if (!btn) return;
+  await withButtonLock(btn, async () => {
+    try {
+      await adminFetch('/api/admin/templates', { method: 'POST', body: JSON.stringify({ action: 'delete', id: btn.dataset.id }) });
+      showToast('Global template removed', 'success');
+      await loadDashboard();
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+});
+
+function renderTranscripts(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const list = $('transcriptsList');
+  const filtered = (cachedTranscripts || []).filter(item => {
+    const name = typeof item === 'string' ? item : item.name;
+    return !q || (name || '').toLowerCase().includes(q);
+  });
+  if (!filtered.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:14px;text-align:center;">No ticket transcripts found.</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(item => {
+    const f = typeof item === 'string' ? { name: item, size_kb: '?', modified: '' } : item;
+    return `
+      <div class="list-row">
+        <div class="row-left">
+          <div class="guild-icon">HTML</div>
+          <div>
+            <div class="row-title mono">${escapeHtml(f.name)}</div>
+            <div class="row-sub">${escapeHtml(String(f.size_kb))} KB${f.modified ? ' &bull; ' + escapeHtml(f.modified) : ''}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" data-action="open-transcript" data-name="${escapeHtml(f.name)}">Open</button>
+          <button type="button" class="btn btn-danger btn-sm" data-action="delete-transcript" data-name="${escapeHtml(f.name)}">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+$('transcriptsList').addEventListener('click', async (e) => {
+  const openBtn = e.target.closest('button[data-action="open-transcript"]');
+  if (openBtn) {
+    const filename = openBtn.dataset.name;
+    await withButtonLock(openBtn, async () => {
+      try {
+        let res = await fetch(`${BOT_API_BASE}/api/admin/transcripts/${encodeURIComponent(filename)}`, {
+          headers: { Authorization: `Bearer ${discordAccessToken}` }
+        });
+        if (!res.ok) res = await fetch(`${BOT_API_BASE}/transcripts/${encodeURIComponent(filename)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const html = await res.text();
+        const blobUrl = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      } catch (err) { showToast('Transcript open failed: ' + err.message, 'error'); }
+    });
+    return;
+  }
+  const delBtn = e.target.closest('button[data-action="delete-transcript"]');
+  if (delBtn) {
+    const filename = delBtn.dataset.name;
+    if (!confirm(`Delete transcript ${filename}?`)) return;
+    await withButtonLock(delBtn, async () => {
+      try {
+        await adminFetch(`/api/admin/transcripts/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+        showToast('Transcript deleted', 'success');
+        await loadDashboard();
+      } catch (err) { showToast(err.message, 'error'); }
+    });
+  }
+});
+
+// ============================================================
+// MAIN DASHBOARD LOADER
+// ============================================================
+async function loadDashboard() {
+  if (window.location.hash.includes('access_token=')) {
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    const token = hashParams.get('access_token');
+    if (token) {
+      discordAccessToken = token;
+      localStorage.setItem('nirvex_discord_token', token);
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    }
+  }
+
+  if (!discordAccessToken) {
+    renderGate(
+      'NX',
+      'Discord Login Required',
+      'Login with your Discord Owner account first so we can verify your admin permissions.',
+      `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>
+       <a class="btn btn-ghost" href="./index.html">Go to Studio</a>`
+    );
+    return;
+  }
+
+  try {
+    const data = await adminFetch('/api/admin/overview');
+
+    $('gateWrapper').style.display = 'none';
+    $('appShell').classList.add('visible');
+
+    $('adminName').textContent = data.admin.username;
+    $('adminAvatar').src = data.admin.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png';
+
+    $('liveStatusText').textContent = `Online • ${data.stats.ping_ms} ms`;
+    $('statPing').textContent = `${data.stats.ping_ms} ms`;
+    $('statUptime').textContent = `Uptime: ${formatUptime(data.stats.uptime_seconds)}`;
+    $('statGuilds').textContent = data.stats.guild_count;
+    $('statMembers').textContent = `${Number(data.stats.member_count || 0).toLocaleString()} Total Members`;
+
+    const blockedTotal = (data.blocked?.users?.length || 0) + (data.blocked?.guilds?.length || 0);
+    $('tabBlockedCount').textContent = blockedTotal;
+    $('tabGuildCount').textContent = data.stats.guild_count;
+    $('tabTranscriptCount').textContent = (data.transcripts || []).length;
+    $('ownerIdsDisplay').textContent = (data.owner_ids || []).join(', ');
+    $('apiEndpointDisplay').textContent = BOT_API_BASE;
+
+    // Autoresponders & Whitelist
+    cachedAutoresponders = data.autoresponders || [];
+    cachedWhitelist = data.whitelist || [];
+    const activeCampaigns = cachedAutoresponders.filter(c => c.enabled).length;
+    $('statWhitelistTotal').textContent = cachedWhitelist.length;
+    $('statCampaignsCount').textContent = `${activeCampaigns} Active Campaign(s)`;
+    $('tabWhitelistCount').textContent = cachedWhitelist.length;
+
+    if (!arEditorInitialized && cachedAutoresponders.length) {
+      loadCampaignIntoEditor(cachedAutoresponders[0].id, true);
+      arEditorInitialized = true;
+    }
+
+    // Email Config & Stats
+    const ec = data.email_config || {};
+    const fromEmail = ec.from_email || 'help@nirvexstudio.space';
+    cachedMailLogs = data.email_logs || [];
+    const sentCount = cachedMailLogs.filter(m => m.status === 'sent').length;
+
+    $('statEmailsSent').textContent = sentCount;
+    $('statMailFrom').textContent = fromEmail;
+    $('tabMailCount').textContent = cachedMailLogs.length;
+
+    $('mailFromDisplay').value = fromEmail;
+    $('mailFromName').value = ec.from_name || 'Nirvex Studio';
+    $('cfgFromEmail').value = fromEmail;
+    $('cfgFromName').value = ec.from_name || 'Nirvex Studio';
+    $('cfgSmtpHost').value = ec.smtp_host || 'smartweb.ateex.cloud';
+    $('cfgSmtpPort').value = ec.smtp_port || 465;
+    $('cfgSmtpUser').value = ec.smtp_user || fromEmail;
+
+    const smtpBadge = $('smtpStatusBadge');
+    if (ec.has_password) {
+      smtpBadge.className = 'badge badge-sent';
+      smtpBadge.textContent = 'SMTP Ready';
+    } else {
+      smtpBadge.className = 'badge badge-failed';
+      smtpBadge.textContent = 'SMTP Password Missing';
+    }
+
+    if (data.presence) {
+      $('presenceStatus').value = data.presence.status || 'online';
+      $('presenceType').value = data.presence.activity_type || 'watching';
+      $('presenceText').value = data.presence.activity_text || '';
+    }
+
+    if (data.banner) {
+      $('bannerEnabled').value = String(Boolean(data.banner.enabled));
+      $('bannerText').value = data.banner.text || '';
+    }
+
+    cachedGuilds = data.guilds || [];
+    cachedLogs = data.logs || [];
+    cachedTranscripts = data.transcripts || [];
+
+    updateUniversalSnippet();
+    renderAutoresponders();
+    renderWhitelist();
+    updateEmailPreview();
+    updateBannerPreview();
+    updateEmbedPreview();
+    renderMailLogs($('mailLogSearch').value);
+    renderServers($('serverSearch').value);
+    renderBlocked(data.blocked || { users: [], guilds: [] });
+    renderLogs($('logSearch').value);
+    renderGlobalTemplates(data.global_templates || []);
+    renderTranscripts($('transcriptSearch').value);
+  } catch (err) {
+    if (err.status === 401) {
+      localStorage.removeItem('nirvex_discord_token');
+      discordAccessToken = null;
+      renderGate('NX', 'Session Expired', 'Your Discord OAuth2 session expired. Please login again.',
+        `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>`);
+    } else if (err.status === 403) {
+      renderGate('NX', 'Access Denied — Owner Only', err.message || 'Not authorized.',
+        `<button type="button" class="btn btn-discord" onclick="logoutSession()">Switch Discord Account</button>
+         <a class="btn btn-primary" href="./index.html">Return to Studio</a>`);
+    } else {
+      renderGate('NX', 'Bot API Unreachable', `Could not connect to backend (${err.message}).`,
+        `<button type="button" class="btn btn-primary" onclick="loadDashboard()">Retry Connection</button>
+         <a class="btn btn-ghost" href="./index.html">Back to Studio</a>`);
+    }
+  }
+}
+
+// ============================================================
+// EVENT LISTENERS (AUTORESPONDER, WHITELIST, MAIL & ADMIN)
+// ============================================================
+$('resetArFormBtn').addEventListener('click', () => {
+  $('arId').value = '';
+  $('arName').value = '';
+  $('arSubject').value = '';
+  $('arBody').value = '';
+  $('arEnabled').checked = true;
+  $('arUseTemplate').checked = true;
+  updateUniversalSnippet();
+  $('arId').focus();
+});
+
+$('saveArBtn').addEventListener('click', () => {
+  const id = $('arId').value.trim();
+  const name = $('arName').value.trim();
+  const subject = $('arSubject').value.trim();
+  const body = $('arBody').value.trim();
+  if (!id || !subject || !body) {
+    return showToast('Campaign ID, Subject, and Message Body are required.', 'error');
+  }
+  withButtonLock($('saveArBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/autoresponders', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'save',
+          id,
+          name: name || id,
+          subject,
+          body,
+          enabled: $('arEnabled').checked,
+          use_template: $('arUseTemplate').checked
+        })
+      });
+      showToast(`Saved autoresponder "${id}"!`, 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+$('copySnippetBtn').addEventListener('click', () => {
+  copyText($('universalSnippetBox').textContent, 'Universal API snippet copied!');
+});
+
+$('wlManualAddBtn').addEventListener('click', () => {
+  const email = $('wlManualEmail').value.trim();
+  if (!email) return showToast('Enter a valid email address.', 'error');
+  withButtonLock($('wlManualAddBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/whitelist', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'add',
+          campaign_id: $('wlManualCampaign').value,
+          name: $('wlManualName').value.trim(),
+          email,
+          send_mail: $('wlManualSendMail').checked
+        })
+      });
+      $('wlManualEmail').value = '';
+      $('wlManualName').value = '';
+      showToast('User added to whitelist!', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+$('sendBroadcastBtn').addEventListener('click', () => {
+  const campaign_id = $('bcCampaign').value;
+  const subject = $('bcSubject').value.trim();
+  const body = $('bcBody').value.trim();
+  if (!subject || !body) return showToast('Broadcast subject and message are required.', 'error');
+  if (!confirm(`Send this email broadcast to all whitelisted users in "${campaign_id}"?`)) return;
+
+  withButtonLock($('sendBroadcastBtn'), async () => {
+    const prev = $('sendBroadcastBtn').textContent;
+    $('sendBroadcastBtn').textContent = 'Dispatching Broadcast...';
+    try {
+      const res = await adminFetch('/api/admin/whitelist/broadcast', {
+        method: 'POST',
+        body: JSON.stringify({ campaign_id, subject, body, use_template: true })
+      });
+      $('bcSubject').value = '';
+      $('bcBody').value = '';
+      showToast(`Broadcast complete: ${res.sent} sent, ${res.failed} failed!`, 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      $('sendBroadcastBtn').textContent = prev;
+    }
+  });
+});
+
+$('exportWhitelistBtn').addEventListener('click', () => {
+  const campFilter = $('wlFilterCampaign').value || 'all';
+  const rows = cachedWhitelist.filter(w => campFilter === 'all' || w.campaign_id === campFilter);
+  if (!rows.length) return showToast('No whitelisted entries to export.', 'error');
+
+  const csvLines = ['Spot,Email,Name,Campaign,MailSent,Source,SubscribedAt'];
+  rows.forEach((w, idx) => {
+    csvLines.push([
+      idx + 1,
+      `"${(w.email || '').replaceAll('"', '""')}"`,
+      `"${(w.name || '').replaceAll('"', '""')}"`,
+      `"${(w.campaign_id || '').replaceAll('"', '""')}"`,
+      w.mail_sent ? 'Yes' : 'No',
+      `"${(w.source || '').replaceAll('"', '""')}"`,
+      `"${(w.subscribed_at || '').replaceAll('"', '""')}"`
+    ].join(','));
+  });
+
+  const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `nirvex_whitelist_${campFilter}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Whitelist CSV exported!', 'success');
+});
+
+$('clearWhitelistBtn').addEventListener('click', () => {
+  const cid = $('wlFilterCampaign').value || 'all';
+  if (!confirm(`Clear whitelist entries for "${cid}"?`)) return;
+  withButtonLock($('clearWhitelistBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/whitelist', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'clear', campaign_id: cid })
+      });
+      showToast('Whitelist cleared', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+$('wlFilterCampaign').addEventListener('change', renderWhitelist);
+$('wlSearch').addEventListener('input', renderWhitelist);
+$('serverSearch').addEventListener('input', e => renderServers(e.target.value));
+$('logSearch').addEventListener('input', e => renderLogs(e.target.value));
+$('mailLogSearch').addEventListener('input', e => renderMailLogs(e.target.value));
+$('transcriptSearch').addEventListener('input', e => renderTranscripts(e.target.value));
+$('logoutAdminBtn').addEventListener('click', logoutSession);
+
+$('refreshAllBtn').addEventListener('click', () => {
+  withButtonLock($('refreshAllBtn'), async () => {
+    showToast('Refreshing dashboard...', 'info');
+    await loadDashboard();
+  });
+});
+
+$('autoRefreshBtn').addEventListener('click', () => {
+  const btn = $('autoRefreshBtn');
+  if (autoRefreshTimer) {
+    clearInterval(autoRefreshTimer);
+    autoRefreshTimer = null;
+    btn.textContent = 'Auto-Sync: OFF';
+    btn.className = 'btn btn-ghost btn-sm';
+    showToast('Auto-refresh paused', 'info');
+  } else {
+    autoRefreshTimer = setInterval(() => loadDashboard(), 30000);
+    btn.textContent = 'Auto-Sync: ON (30s)';
+    btn.className = 'btn btn-success btn-sm';
+    showToast('Auto-refresh enabled (every 30s)', 'success');
+  }
+});
+
+$('mailBody').addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    $('sendMailBtn').click();
+  }
+});
+
+$('sendMailBtn').addEventListener('click', () => {
+  const to = $('mailTo').value.trim();
+  const subject = $('mailSubject').value.trim();
+  const body = $('mailBody').value.trim();
+  if (!to || !subject || !body) return showToast('Recipient, Subject, and Message Body are required.', 'error');
+
+  withButtonLock($('sendMailBtn'), async () => {
+    const labelSpan = $('sendMailBtn').querySelector('span');
+    const prevText = labelSpan.textContent;
+    labelSpan.textContent = 'Sending...';
+    try {
+      await adminFetch('/api/admin/email/send', {
+        method: 'POST',
+        body: JSON.stringify({
+          to,
+          cc: $('mailCc').value.trim(),
+          bcc: $('mailBcc').value.trim(),
+          reply_to: $('mailReplyTo').value.trim(),
+          from_name: $('mailFromName').value.trim(),
+          subject,
+          body,
+          use_template: $('mailUseTemplate').checked
+        })
+      });
+      $('mailSubject').value = '';
+      $('mailBody').value = '';
+      updateEmailPreview();
+      showToast('Email dispatched from help@nirvexstudio.space!', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+      await loadDashboard();
+    } finally {
+      labelSpan.textContent = prevText;
+    }
+  });
+});
+
+$('saveEmailCfgBtn').addEventListener('click', () => {
+  withButtonLock($('saveEmailCfgBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/email/config', {
+        method: 'POST',
+        body: JSON.stringify({
+          from_email: $('cfgFromEmail').value.trim(),
+          from_name: $('cfgFromName').value.trim(),
+          smtp_host: $('cfgSmtpHost').value.trim(),
+          smtp_port: $('cfgSmtpPort').value.trim(),
+          smtp_user: $('cfgSmtpUser').value.trim(),
+          smtp_pass: $('cfgSmtpPass').value.trim()
+        })
+      });
+      $('cfgSmtpPass').value = '';
+      showToast('SMTP settings saved!', 'success');
+      await loadDashboard();
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+});
+
+$('testSmtpBtn').addEventListener('click', () => {
+  withButtonLock($('testSmtpBtn'), async () => {
+    try {
+      const res = await adminFetch('/api/admin/email/test', { method: 'POST' });
+      showToast(res.message || 'SMTP connection successful!', 'success');
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+});
+
+$('clearMailLogsBtn').addEventListener('click', () => {
+  if (!confirm('Clear all dispatched email logs?')) return;
+  withButtonLock($('clearMailLogsBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/email/logs/clear', { method: 'POST' });
+      showToast('Email logs cleared', 'success');
+      await loadDashboard();
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+});
+
+$('savePresenceBtn').addEventListener('click', () => {
+  withButtonLock($('savePresenceBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/presence', {
+        method: 'POST',
+        body: JSON.stringify({
+          status: $('presenceStatus').value,
+          activity_type: $('presenceType').value,
+          activity_text: $('presenceText').value.trim()
+        })
+      });
+      showToast('Bot presence updated live!', 'success');
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+});
+
+$('syncCommandsBtn').addEventListener('click', () => {
+  withButtonLock($('syncCommandsBtn'), async () => {
+    try {
+      const res = await adminFetch('/api/admin/sync-commands', { method: 'POST' });
+      showToast(`Synced ${res.synced_count} slash commands!`, 'success');
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+});
+
+async function clearAllLogs(triggerBtn) {
+  if (!confirm('Clear all webhook audit logs?')) return;
+  await withButtonLock(triggerBtn, async () => {
+    try {
+      await adminFetch('/api/admin/logs/clear', { method: 'POST' });
+      showToast('Audit logs cleared', 'success');
+      await loadDashboard();
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+}
+$('clearLogsBtn').addEventListener('click', () => clearAllLogs($('clearLogsBtn')));
+$('clearLogsQuickBtn').addEventListener('click', () => clearAllLogs($('clearLogsQuickBtn')));
+
+$('addBlockBtn').addEventListener('click', () => {
+  const targetId = $('blockTargetId').value.trim();
+  if (!targetId) return showToast('Enter a valid Discord ID', 'error');
+  withButtonLock($('addBlockBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/block', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'add',
+          target_type: $('blockType').value,
+          target_id: targetId,
+          reason: $('blockReason').value.trim()
+        })
+      });
+      $('blockTargetId').value = '';
+      $('blockReason').value = '';
+      showToast(`Blocked ${targetId}`, 'success');
+      await loadDashboard();
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+});
+
+$('saveBannerBtn').addEventListener('click', () => {
+  withButtonLock($('saveBannerBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/banner', {
+        method: 'POST',
+        body: JSON.stringify({
+          enabled: $('bannerEnabled').value === 'true',
+          text: $('bannerText').value.trim()
+        })
+      });
+      showToast('Global banner settings saved!', 'success');
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+});
+
+$('addGlobalTplBtn').addEventListener('click', () => {
+  const label = $('tplName').value.trim();
+  const title = $('tplTitle').value.trim();
+  const description = $('tplDesc').value.trim();
+  if (!label || (!title && !description)) return showToast('Template name and title/description required', 'error');
+  withButtonLock($('addGlobalTplBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/templates', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'add', label, title, description, color: $('tplColor').value })
+      });
+      $('tplName').value = '';
+      $('tplTitle').value = '';
+      $('tplDesc').value = '';
+      updateEmbedPreview();
+      showToast(`Published global template "${label}"`, 'success');
+      await loadDashboard();
+    } catch (err) { showToast(err.message, 'error'); }
+  });
+});
+
+window.addEventListener('DOMContentLoaded', loadDashboard);
+</script>
+</body>
+</html>
