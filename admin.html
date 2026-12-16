@@ -10,10 +10,8 @@
 <style>
   :root{
     --bg:#060913;
-    --bg-elevated:#0b101f;
-    --sidebar:rgba(11,16,31,0.86);
-    --card:rgba(15,22,40,0.76);
-    --card-hover:rgba(20,29,52,0.88);
+    --sidebar:rgba(11,16,31,0.88);
+    --card:rgba(15,22,40,0.78);
     --border:rgba(255,255,255,0.08);
     --border-strong:rgba(255,255,255,0.14);
     --text:#f1f5fd;
@@ -21,7 +19,6 @@
     --dim:#5f6c85;
     --accent-1:#5a8dee;
     --accent-2:#9b5cf6;
-    --accent-pink:#ff3b7f;
     --discord:#5865F2;
     --success:#00e676;
     --warning:#ffab00;
@@ -50,7 +47,6 @@
     overflow-x:hidden;
   }
 
-  /* Custom Scrollbar */
   ::-webkit-scrollbar{width:6px;height:6px}
   ::-webkit-scrollbar-track{background:transparent}
   ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:999px}
@@ -58,7 +54,7 @@
 
   .mono{font-family:'JetBrains Mono', monospace}
 
-  /* Gate View (Login / Error) */
+  /* Gate View */
   .gate-wrapper{
     min-height:100vh;
     display:flex;
@@ -94,15 +90,9 @@
   .gate-card h2{margin:0 0 8px;font-size:21px;font-weight:800;letter-spacing:-0.3px}
   .gate-card p{margin:0 0 22px;font-size:13.5px;color:var(--muted);line-height:1.6}
 
-  /* App Shell Layout */
-  .app-shell{
-    display:none;
-    min-height:100vh;
-  }
-  .app-shell.visible{
-    display:grid;
-    grid-template-columns:256px 1fr;
-  }
+  /* App Shell */
+  .app-shell{display:none;min-height:100vh}
+  .app-shell.visible{display:grid;grid-template-columns:260px 1fr}
 
   /* Sidebar */
   .sidebar{
@@ -148,12 +138,7 @@
     -webkit-background-clip:text;
     -webkit-text-fill-color:transparent;
   }
-  .brand-sub{
-    font-size:11px;
-    color:var(--muted);
-    font-weight:600;
-    margin-top:1px;
-  }
+  .brand-sub{font-size:11px;color:var(--muted);font-weight:600;margin-top:1px}
 
   .nav-group-label{
     font-size:10.5px;
@@ -163,11 +148,7 @@
     color:var(--dim);
     padding:10px 12px 6px;
   }
-  .nav-list{
-    display:flex;
-    flex-direction:column;
-    gap:4px;
-  }
+  .nav-list{display:flex;flex-direction:column;gap:4px}
   .nav-item{
     width:100%;
     display:flex;
@@ -186,23 +167,9 @@
     transition:all 0.18s ease;
     text-align:left;
   }
-  .nav-item-left{
-    display:flex;
-    align-items:center;
-    gap:10px;
-    min-width:0;
-  }
-  .nav-item svg{
-    width:17px;
-    height:17px;
-    flex-shrink:0;
-    opacity:0.8;
-    transition:opacity 0.18s ease, transform 0.18s ease;
-  }
-  .nav-item:hover{
-    background:rgba(255,255,255,0.045);
-    color:#fff;
-  }
+  .nav-item-left{display:flex;align-items:center;gap:10px;min-width:0}
+  .nav-item svg{width:17px;height:17px;flex-shrink:0;opacity:0.8}
+  .nav-item:hover{background:rgba(255,255,255,0.045);color:#fff}
   .nav-item:hover svg{opacity:1}
   .nav-item.active{
     background:linear-gradient(90deg, rgba(90,141,238,0.18), rgba(155,92,246,0.12));
@@ -211,10 +178,7 @@
     font-weight:700;
     box-shadow:0 4px 16px rgba(0,0,0,0.2);
   }
-  .nav-item.active svg{
-    opacity:1;
-    color:#8ab4ff;
-  }
+  .nav-item.active svg{opacity:1;color:#8ab4ff}
   .nav-pill{
     font-size:11px;
     font-weight:700;
@@ -223,10 +187,7 @@
     background:rgba(255,255,255,0.07);
     color:#cfd8e8;
   }
-  .nav-item.active .nav-pill{
-    background:rgba(90,141,238,0.3);
-    color:#fff;
-  }
+  .nav-item.active .nav-pill{background:rgba(90,141,238,0.3);color:#fff}
 
   .sidebar-footer{
     border-top:1px solid var(--border);
@@ -252,27 +213,16 @@
     object-fit:cover;
   }
   .admin-profile-info{min-width:0;flex:1}
-  .admin-profile-name{
-    font-size:12.5px;
-    font-weight:700;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-  }
-  .admin-profile-role{
-    font-size:10.5px;
-    color:var(--success);
-    font-weight:600;
-  }
+  .admin-profile-name{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .admin-profile-role{font-size:10.5px;color:var(--success);font-weight:600}
 
   /* Main Workspace */
   .main-area{
     padding:22px 26px 54px;
-    max-width:1320px;
+    max-width:1340px;
     width:100%;
     margin:0 auto;
   }
-
   .topbar{
     display:flex;
     align-items:center;
@@ -283,24 +233,10 @@
     padding-bottom:16px;
     border-bottom:1px solid var(--border);
   }
-  .page-heading h1{
-    margin:0;
-    font-size:21px;
-    font-weight:800;
-    letter-spacing:-0.3px;
-  }
-  .page-heading p{
-    margin:3px 0 0;
-    font-size:12.5px;
-    color:var(--muted);
-  }
+  .page-heading h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-0.3px}
+  .page-heading p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+  .topbar-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 
-  .topbar-controls{
-    display:flex;
-    align-items:center;
-    gap:9px;
-    flex-wrap:wrap;
-  }
   .live-chip{
     display:inline-flex;
     align-items:center;
@@ -318,7 +254,6 @@
     height:7px;
     border-radius:50%;
     background:var(--success);
-    box-shadow:0 0 0 0 rgba(0,230,118,0.7);
     animation:pulseRing 2s infinite;
   }
 
@@ -336,34 +271,18 @@
     gap:7px;
     text-decoration:none;
     font-family:inherit;
-    transition:transform 0.16s var(--ease-spring), filter 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    transition:transform 0.16s var(--ease-spring), filter 0.18s ease, background 0.18s ease;
   }
   .btn svg{width:15px;height:15px;flex-shrink:0}
   .btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08)}
   .btn:active:not(:disabled){transform:scale(0.97)}
   .btn:disabled{opacity:0.5;cursor:not-allowed}
-  .btn-primary{
-    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
-    color:#fff;
-    box-shadow:0 6px 18px rgba(90,141,238,0.3);
-  }
+  .btn-primary{background:linear-gradient(135deg,var(--accent-1),var(--accent-2));color:#fff;box-shadow:0 6px 18px rgba(90,141,238,0.3)}
   .btn-discord{background:var(--discord);color:#fff}
-  .btn-ghost{
-    background:rgba(255,255,255,0.045);
-    color:#dce4f2;
-    border-color:var(--border-strong);
-  }
+  .btn-ghost{background:rgba(255,255,255,0.045);color:#dce4f2;border-color:var(--border-strong)}
   .btn-ghost:hover:not(:disabled){background:rgba(255,255,255,0.08)}
-  .btn-success{
-    background:rgba(0,230,118,0.13);
-    color:var(--success);
-    border-color:rgba(0,230,118,0.32);
-  }
-  .btn-danger{
-    background:rgba(255,77,109,0.13);
-    color:#ff7b96;
-    border-color:rgba(255,77,109,0.3);
-  }
+  .btn-success{background:rgba(0,230,118,0.13);color:var(--success);border-color:rgba(0,230,118,0.32)}
+  .btn-danger{background:rgba(255,77,109,0.13);color:#ff7b96;border-color:rgba(255,77,109,0.3)}
   .btn-sm{padding:5px 10px;font-size:11.5px;border-radius:7px}
   .btn-xs{padding:4px 8px;font-size:11px;border-radius:6px}
 
@@ -379,23 +298,13 @@
     font-family:inherit;
     transition:border-color 0.18s ease, box-shadow 0.18s ease;
   }
-  input:disabled{
-    opacity:0.68;
-    cursor:not-allowed;
-    background:rgba(12,18,34,0.55);
-  }
+  input:disabled{opacity:0.68;cursor:not-allowed;background:rgba(12,18,34,0.55)}
   input:focus, select:focus, textarea:focus{
     border-color:var(--accent-1);
     box-shadow:0 0 0 3px rgba(90,141,238,0.18);
   }
   textarea{resize:vertical;line-height:1.55}
-  label{
-    display:block;
-    font-size:11.5px;
-    font-weight:700;
-    color:var(--muted);
-    margin-bottom:5px;
-  }
+  label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
 
   .checkbox-row{
     display:flex;
@@ -431,10 +340,7 @@
     overflow:hidden;
     transition:transform 0.2s ease, border-color 0.2s ease;
   }
-  .stat-card:hover{
-    transform:translateY(-2px);
-    border-color:var(--border-strong);
-  }
+  .stat-card:hover{transform:translateY(-2px);border-color:var(--border-strong)}
   .stat-card::before{
     content:"";
     position:absolute;
@@ -443,19 +349,8 @@
     background:linear-gradient(90deg,var(--accent-1),var(--accent-2));
     opacity:0.75;
   }
-  .stat-top{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:8px;
-  }
-  .stat-label{
-    font-size:11px;
-    font-weight:700;
-    text-transform:uppercase;
-    letter-spacing:0.65px;
-    color:var(--muted);
-  }
+  .stat-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .stat-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.65px;color:var(--muted)}
   .stat-icon{
     width:28px;
     height:28px;
@@ -467,38 +362,15 @@
     justify-content:center;
   }
   .stat-icon svg{width:15px;height:15px}
-  .stat-val{
-    font-size:24px;
-    font-weight:800;
-    margin-top:8px;
-    letter-spacing:-0.4px;
-  }
-  .stat-sub{
-    font-size:11.5px;
-    color:var(--success);
-    margin-top:4px;
-    font-weight:600;
-  }
+  .stat-val{font-size:24px;font-weight:800;margin-top:8px;letter-spacing:-0.4px}
+  .stat-sub{font-size:11.5px;color:var(--success);margin-top:4px;font-weight:600}
 
-  /* Tab Panes */
-  .tab-pane{
-    display:none;
-    animation:fadeSlideUp 0.28s var(--ease-smooth);
-  }
+  .tab-pane{display:none;animation:fadeSlideUp 0.28s var(--ease-smooth)}
   .tab-pane.active{display:block}
 
-  /* Grids & Cards */
-  .grid-2{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:18px;
-  }
-  .grid-mail{
-    display:grid;
-    grid-template-columns:1.35fr 1fr;
-    gap:18px;
-    align-items:start;
-  }
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .grid-mail{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start}
+
   .card{
     background:var(--card);
     border:1px solid var(--border);
@@ -515,24 +387,12 @@
     margin-bottom:16px;
     flex-wrap:wrap;
   }
-  .card-title{
-    font-size:14.5px;
-    font-weight:800;
-    margin:0;
-    display:flex;
-    align-items:center;
-    gap:8px;
-  }
+  .card-title{font-size:14.5px;font-weight:800;margin:0;display:flex;align-items:center;gap:8px}
   .card-title svg{width:17px;height:17px;color:#8ab4ff}
 
   .form-row{margin-bottom:13px}
-  .inline-fields{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:11px;
-  }
+  .inline-fields{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 
-  /* Email Presets Bar */
   .preset-bar{
     display:flex;
     align-items:center;
@@ -542,22 +402,50 @@
     padding-bottom:12px;
     border-bottom:1px solid var(--border);
   }
-  .preset-label{
+  .preset-label{font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:0.5px;margin-right:4px}
+
+  /* Variable Chips */
+  .var-bar{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    flex-wrap:wrap;
+    margin-top:6px;
+  }
+  .var-chip{
+    padding:3px 8px;
+    border-radius:6px;
+    background:rgba(90,141,238,0.14);
+    border:1px solid rgba(90,141,238,0.3);
+    color:#9ec0ff;
+    font-family:'JetBrains Mono', monospace;
     font-size:11px;
-    font-weight:700;
-    color:var(--dim);
-    text-transform:uppercase;
-    letter-spacing:0.5px;
-    margin-right:4px;
+    cursor:pointer;
+    transition:all 0.15s ease;
+  }
+  .var-chip:hover{background:rgba(90,141,238,0.28);color:#fff}
+
+  /* Code Snippet Box */
+  .code-box{
+    background:#080c16;
+    border:1px solid var(--border-strong);
+    border-radius:12px;
+    padding:12px 14px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    line-height:1.55;
+    color:#b8d0ff;
+    overflow-x:auto;
+    white-space:pre;
+    max-height:220px;
   }
 
-  /* Live Branded Email Preview */
+  /* Live Email Preview */
   .email-preview-shell{
     border-radius:14px;
     background:#090d16;
     border:1px solid var(--border-strong);
     padding:14px;
-    margin-bottom:16px;
   }
   .email-preview-card{
     border-radius:12px;
@@ -571,19 +459,8 @@
     background:linear-gradient(90deg,#ff3b7f,#5865f2);
     color:#fff;
   }
-  .email-preview-brand{
-    font-size:10px;
-    font-weight:800;
-    letter-spacing:1.2px;
-    text-transform:uppercase;
-    opacity:0.9;
-  }
-  .email-preview-subj{
-    font-size:15px;
-    font-weight:800;
-    margin-top:3px;
-    word-break:break-word;
-  }
+  .email-preview-brand{font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;opacity:0.9}
+  .email-preview-subj{font-size:15px;font-weight:800;margin-top:3px;word-break:break-word}
   .email-preview-body{
     padding:16px;
     font-size:13px;
@@ -602,7 +479,7 @@
     color:#8e9bb5;
   }
 
-  /* Live Discord Embed Preview */
+  /* Live Discord Embed & Banner Preview */
   .discord-embed-preview{
     margin-top:14px;
     padding:12px 14px;
@@ -610,20 +487,9 @@
     background:#2b2d31;
     border-left:4px solid #5865F2;
   }
-  .discord-embed-title{
-    font-size:13.5px;
-    font-weight:700;
-    color:#fff;
-    margin-bottom:4px;
-  }
-  .discord-embed-desc{
-    font-size:12.5px;
-    color:#dbdee1;
-    line-height:1.45;
-    white-space:pre-wrap;
-  }
+  .discord-embed-title{font-size:13.5px;font-weight:700;color:#fff;margin-bottom:4px}
+  .discord-embed-desc{font-size:12.5px;color:#dbdee1;line-height:1.45;white-space:pre-wrap}
 
-  /* Website Banner Preview */
   .banner-preview{
     margin-top:14px;
     padding:10px 14px;
@@ -640,13 +506,7 @@
   }
 
   /* Lists & Tables */
-  .item-list{
-    display:flex;
-    flex-direction:column;
-    gap:9px;
-    max-height:460px;
-    overflow-y:auto;
-  }
+  .item-list{display:flex;flex-direction:column;gap:9px;max-height:460px;overflow-y:auto}
   .list-row{
     display:flex;
     align-items:center;
@@ -658,16 +518,8 @@
     border:1px solid var(--border);
     transition:background 0.18s ease, border-color 0.18s ease;
   }
-  .list-row:hover{
-    background:rgba(255,255,255,0.055);
-    border-color:var(--border-strong);
-  }
-  .row-left{
-    display:flex;
-    align-items:center;
-    gap:11px;
-    min-width:0;
-  }
+  .list-row:hover{background:rgba(255,255,255,0.055);border-color:var(--border-strong)}
+  .row-left{display:flex;align-items:center;gap:11px;min-width:0}
   .guild-icon{
     width:38px;
     height:38px;
@@ -681,36 +533,12 @@
     flex-shrink:0;
     object-fit:cover;
   }
-  .row-title{
-    font-size:13.5px;
-    font-weight:700;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-  }
-  .row-sub{
-    font-size:11.5px;
-    color:var(--muted);
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    margin-top:2px;
-  }
+  .row-title{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 
-  .table-wrap{
-    overflow-x:auto;
-    max-height:430px;
-  }
-  table{
-    width:100%;
-    border-collapse:collapse;
-    font-size:12.5px;
-  }
-  th, td{
-    text-align:left;
-    padding:11px 10px;
-    border-bottom:1px solid var(--border);
-  }
+  .table-wrap{overflow-x:auto;max-height:430px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th, td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--border)}
   th{
     color:var(--muted);
     font-size:10.5px;
@@ -739,7 +567,6 @@
   .badge-failed{background:rgba(255,77,109,0.14);color:#ff7b96;border:1px solid rgba(255,77,109,0.3)}
   .badge-warn{background:rgba(255,171,0,0.14);color:var(--warning);border:1px solid rgba(255,171,0,0.3)}
 
-  /* Toast Notifications */
   .toast-container{
     position:fixed;
     bottom:22px;
@@ -762,26 +589,16 @@
     animation:fadeSlideUp 0.25s var(--ease-smooth);
   }
 
-  @keyframes fadeSlideUp{
-    from{opacity:0;transform:translateY(8px)}
-    to{opacity:1;transform:translateY(0)}
-  }
+  @keyframes fadeSlideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
   @keyframes pulseRing{
     0%{box-shadow:0 0 0 0 rgba(0,230,118,0.65)}
     70%{box-shadow:0 0 0 7px rgba(0,230,118,0)}
     100%{box-shadow:0 0 0 0 rgba(0,230,118,0)}
   }
 
-  /* Responsive Breakpoints */
   @media (max-width:1024px){
     .app-shell.visible{grid-template-columns:1fr}
-    .sidebar{
-      position:static;
-      height:auto;
-      border-right:none;
-      border-bottom:1px solid var(--border);
-      padding:14px 16px;
-    }
+    .sidebar{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border);padding:14px 16px}
     .brand-box{padding-bottom:12px;margin-bottom:10px}
     .nav-group-label{display:none}
     .nav-list{flex-direction:row;overflow-x:auto;padding-bottom:4px}
@@ -843,6 +660,14 @@
           <span class="nav-pill" id="tabMailCount">0</span>
         </button>
 
+        <button type="button" class="nav-item" data-tab="tabAutoresponder" data-title="Universal Autoresponder & Whitelist" data-sub="Create reusable autoresponder campaigns, connect any website, and manage whitelisted users.">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span>Autoresponder</span>
+          </span>
+          <span class="nav-pill" id="tabWhitelistCount">0</span>
+        </button>
+
         <button type="button" class="nav-item" data-tab="tabServers" data-title="Connected Discord Servers" data-sub="Inspect active guilds, member reach, and manage bot presence.">
           <span class="nav-item-left">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
@@ -897,7 +722,6 @@
 
   <!-- MAIN CONTENT WORKSPACE -->
   <main class="main-area">
-    <!-- TOP HEADER -->
     <header class="topbar">
       <div class="page-heading">
         <h1 id="pageTitle">Bot & System Controls</h1>
@@ -909,9 +733,7 @@
           <span class="pulse-dot"></span>
           <span id="liveStatusText">Bot Online</span>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="autoRefreshBtn" title="Toggle 30s auto-refresh">
-          Auto-Sync: OFF
-        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="autoRefreshBtn">Auto-Sync: OFF</button>
         <button type="button" class="btn btn-primary btn-sm" id="refreshAllBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
           <span>Refresh</span>
@@ -924,9 +746,7 @@
       <div class="stat-card">
         <div class="stat-top">
           <span class="stat-label">Bot Latency & Uptime</span>
-          <span class="stat-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          </span>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
         </div>
         <div class="stat-val" id="statPing">-- ms</div>
         <div class="stat-sub" id="statUptime">Uptime: --</div>
@@ -935,9 +755,7 @@
       <div class="stat-card">
         <div class="stat-top">
           <span class="stat-label">Connected Servers</span>
-          <span class="stat-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </span>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
         </div>
         <div class="stat-val" id="statGuilds">0</div>
         <div class="stat-sub" id="statMembers">0 Total Members</div>
@@ -945,21 +763,17 @@
 
       <div class="stat-card">
         <div class="stat-top">
-          <span class="stat-label">Webhook Syncs</span>
-          <span class="stat-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-          </span>
+          <span class="stat-label">Whitelisted Users</span>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
         </div>
-        <div class="stat-val" id="statLogs">0</div>
-        <div class="stat-sub" id="statBlocked">0 Blocked IDs</div>
+        <div class="stat-val" id="statWhitelistTotal">0</div>
+        <div class="stat-sub" id="statCampaignsCount">0 Active Campaigns</div>
       </div>
 
       <div class="stat-card">
         <div class="stat-top">
           <span class="stat-label">Official Mail Desk</span>
-          <span class="stat-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-          </span>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
         </div>
         <div class="stat-val" id="statEmailsSent">0</div>
         <div class="stat-sub" id="statMailFrom">help@nirvexstudio.space</div>
@@ -973,10 +787,7 @@
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
-              Live Bot Presence
-            </h3>
+            <h3 class="card-title">Live Bot Presence</h3>
           </div>
           <div class="inline-fields form-row">
             <div>
@@ -1005,18 +816,15 @@
 
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              Quick Maintenance & Telemetry
-            </h3>
+            <h3 class="card-title">Quick Maintenance & Telemetry</h3>
           </div>
           <p style="font-size:13px;color:var(--muted);margin-top:0;line-height:1.55;">
-            Re-sync global slash commands across Discord or clear cached webhook activity logs without restarting your Pterodactyl container.
+            Re-sync global slash commands across Discord or jump straight into Mail Studio and Universal Autoresponders.
           </p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
             <button type="button" class="btn btn-success" id="syncCommandsBtn">Sync Slash Commands</button>
+            <button type="button" class="btn btn-primary" onclick="switchTab('tabAutoresponder')">Manage Autoresponders →</button>
             <button type="button" class="btn btn-danger" id="clearLogsQuickBtn">Clear Webhook Logs</button>
-            <button type="button" class="btn btn-ghost" onclick="switchTab('tabMail')">Open Mail Studio →</button>
           </div>
 
           <div style="margin-top:18px;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);font-size:12px;">
@@ -1038,17 +846,12 @@
     <!-- ============================================================ -->
     <div class="tab-pane" id="tabMail">
       <div class="grid-mail" style="margin-bottom:18px;">
-        <!-- Compose Official Email -->
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-              Compose Official Email
-            </h3>
+            <h3 class="card-title">Compose Official Email</h3>
             <span id="smtpStatusBadge" class="badge badge-warn">Checking SMTP...</span>
           </div>
 
-          <!-- Quick Presets -->
           <div class="preset-bar">
             <span class="preset-label">Quick Presets:</span>
             <button type="button" class="btn btn-ghost btn-xs" onclick="applyMailPreset('support')">Support Reply</button>
@@ -1064,7 +867,7 @@
             </div>
             <div>
               <label>Sender Display Name</label>
-              <input type="text" id="mailFromName" value="Nirvex Studio" placeholder="Nirvex Studio" />
+              <input type="text" id="mailFromName" value="Nirvex Studio" />
             </div>
           </div>
 
@@ -1105,27 +908,19 @@
               <input type="checkbox" id="mailUseTemplate" checked />
               <span>Use Nirvex Studio Branded HTML Email Card</span>
             </label>
-            <button type="button" class="btn btn-primary" id="sendMailBtn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-              <span>Send Email Now</span>
-            </button>
+            <button type="button" class="btn btn-primary" id="sendMailBtn"><span>Send Email Now</span></button>
           </div>
         </div>
 
-        <!-- Right Column: Live Email Preview + SMTP Settings -->
         <div style="display:flex;flex-direction:column;gap:18px;">
-          <!-- Live Preview Card -->
           <div class="card">
             <div class="card-header" style="margin-bottom:10px;">
-              <h3 class="card-title">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                Live Recipient Preview
-              </h3>
+              <h3 class="card-title">Live Recipient Preview</h3>
               <span id="previewModeBadge" class="badge badge-user">Branded HTML</span>
             </div>
 
-            <div class="email-preview-shell" style="margin-bottom:0;">
-              <div class="email-preview-card" id="emailPreviewCard">
+            <div class="email-preview-shell">
+              <div class="email-preview-card">
                 <div class="email-preview-header" id="emailPreviewHeader">
                   <div class="email-preview-brand" id="previewBrandLabel">NIRVEX STUDIO</div>
                   <div class="email-preview-subj" id="previewSubject">Official response from Nirvex Studio</div>
@@ -1138,15 +933,10 @@
             </div>
           </div>
 
-          <!-- SMTP Configuration Card -->
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-                SMTP Server Settings
-              </h3>
+              <h3 class="card-title">SMTP Server Settings</h3>
             </div>
-
             <div class="inline-fields form-row">
               <div>
                 <label>From Email</label>
@@ -1157,7 +947,6 @@
                 <input type="text" id="cfgFromName" value="Nirvex Studio" />
               </div>
             </div>
-
             <div class="inline-fields form-row">
               <div>
                 <label>SMTP Host</label>
@@ -1168,7 +957,6 @@
                 <input type="number" id="cfgSmtpPort" value="465" />
               </div>
             </div>
-
             <div class="inline-fields form-row">
               <div>
                 <label>SMTP Username</label>
@@ -1179,7 +967,6 @@
                 <input type="password" id="cfgSmtpPass" placeholder="••••••••••••" />
               </div>
             </div>
-
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
               <button type="button" class="btn btn-success" id="saveEmailCfgBtn">Save SMTP Config</button>
               <button type="button" class="btn btn-ghost" id="testSmtpBtn">Test SMTP Connection</button>
@@ -1188,13 +975,9 @@
         </div>
       </div>
 
-      <!-- Dispatched Email Logs -->
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-            Dispatched Email Logs
-          </h3>
+          <h3 class="card-title">Dispatched Email Logs</h3>
           <div style="display:flex;gap:8px;align-items:center;">
             <input type="text" id="mailLogSearch" placeholder="Search recipient or subject..." style="max-width:220px;padding:6px 10px;font-size:12px;" />
             <button type="button" class="btn btn-danger btn-sm" id="clearMailLogsBtn">Clear Mail Logs</button>
@@ -1218,15 +1001,174 @@
     </div>
 
     <!-- ============================================================ -->
-    <!-- TAB 3: CONNECTED SERVERS                                     -->
+    <!-- TAB 3: UNIVERSAL AUTORESPONDER & WHITELIST                   -->
+    <!-- ============================================================ -->
+    <div class="tab-pane" id="tabAutoresponder">
+      <div class="grid-mail" style="margin-bottom:18px;">
+        <!-- Left: Create / Edit Universal Autoresponder Campaign -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Configure Autoresponder Campaign</h3>
+            <button type="button" class="btn btn-ghost btn-xs" id="resetArFormBtn">+ New Campaign</button>
+          </div>
+
+          <div class="inline-fields form-row">
+            <div>
+              <label>Campaign Slug ID * (for API)</label>
+              <input type="text" id="arId" placeholder="e.g. nirvex-launch" value="nirvex-launch" />
+            </div>
+            <div>
+              <label>Campaign Display Name *</label>
+              <input type="text" id="arName" placeholder="e.g. Nirvex Studio Launch Whitelist" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label>Auto-Reply Email Subject *</label>
+            <input type="text" id="arSubject" placeholder="You're Whitelisted! Welcome to Nirvex Studio ✨" />
+          </div>
+
+          <div class="form-row">
+            <label>Auto-Reply Message Body *</label>
+            <textarea id="arBody" rows="6" placeholder="Hey {{name}},&#10;&#10;You're officially whitelisted (Spot #{{position}})..."></textarea>
+            <div class="var-bar">
+              <span style="font-size:11px;color:var(--dim);font-weight:600;">Insert Variable:</span>
+              <button type="button" class="var-chip" onclick="insertArVar('{{name}}')">{{name}}</button>
+              <button type="button" class="var-chip" onclick="insertArVar('{{email}}')">{{email}}</button>
+              <button type="button" class="var-chip" onclick="insertArVar('{{position}}')">{{position}}</button>
+              <button type="button" class="var-chip" onclick="insertArVar('{{campaign}}')">{{campaign}}</button>
+              <button type="button" class="var-chip" onclick="insertArVar('{{date}}')">{{date}}</button>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;">
+            <div style="display:flex;gap:16px;flex-wrap:wrap;">
+              <label class="checkbox-row" style="margin:0;">
+                <input type="checkbox" id="arEnabled" checked />
+                <span>Active (Auto-send on signup)</span>
+              </label>
+              <label class="checkbox-row" style="margin:0;">
+                <input type="checkbox" id="arUseTemplate" checked />
+                <span>Branded HTML Card</span>
+              </label>
+            </div>
+            <button type="button" class="btn btn-primary" id="saveArBtn">Save Campaign Rule</button>
+          </div>
+        </div>
+
+        <!-- Right: Active Campaigns List + Universal Website Code Snippet -->
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Saved Campaigns (Click to Edit)</h3>
+            </div>
+            <div class="item-list" id="arCampaignsList" style="max-height:220px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="margin-bottom:10px;">
+              <h3 class="card-title">Universal Website API Snippet</h3>
+              <button type="button" class="btn btn-success btn-xs" id="copySnippetBtn">Copy JS Code</button>
+            </div>
+            <p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.5;">
+              Connect any website form to <span class="mono" style="color:#8ab4ff;">POST /api/public/subscribe</span> with the selected Campaign ID:
+            </p>
+            <div class="code-box" id="universalSnippetBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Whitelisted Subscribers & Launch Broadcast -->
+      <div class="grid-2" style="margin-bottom:18px;">
+        <!-- Manual Add to Whitelist -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Manually Whitelist Email</h3>
+          </div>
+          <div class="inline-fields form-row">
+            <div>
+              <label>Target Campaign</label>
+              <select id="wlManualCampaign"></select>
+            </div>
+            <div>
+              <label>Name (Optional)</label>
+              <input type="text" id="wlManualName" placeholder="Vinayak" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Email Address *</label>
+            <input type="email" id="wlManualEmail" placeholder="user@example.com" />
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <label class="checkbox-row" style="margin:0;">
+              <input type="checkbox" id="wlManualSendMail" checked />
+              <span>Trigger Autoresponder Email</span>
+            </label>
+            <button type="button" class="btn btn-success" id="wlManualAddBtn">+ Add to Whitelist</button>
+          </div>
+        </div>
+
+        <!-- Bulk Launch Broadcast to Whitelist -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Notify Whitelist (Launch Blast)</h3>
+          </div>
+          <div class="inline-fields form-row">
+            <div>
+              <label>Audience Campaign</label>
+              <select id="bcCampaign"></select>
+            </div>
+            <div>
+              <label>Broadcast Subject *</label>
+              <input type="text" id="bcSubject" placeholder="We Are Live! 🚀 Nirvex Studio is Open" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Launch Message * <span style="font-weight:500;color:var(--dim);">(Supports {{name}}, {{email}}, {{position}})</span></label>
+            <textarea id="bcBody" rows="2" placeholder="Hey {{name}}, our platform is officially live! Check it out now..."></textarea>
+          </div>
+          <button type="button" class="btn btn-primary" id="sendBroadcastBtn">Send Broadcast to Whitelist</button>
+        </div>
+      </div>
+
+      <!-- Whitelisted Users Table -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Whitelisted Users Directory</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="wlFilterCampaign" style="max-width:190px;padding:6px 10px;font-size:12px;">
+              <option value="all">All Campaigns</option>
+            </select>
+            <input type="text" id="wlSearch" placeholder="Search email or source..." style="max-width:200px;padding:6px 10px;font-size:12px;" />
+            <button type="button" class="btn btn-ghost btn-sm" id="exportWhitelistBtn">Export CSV</button>
+            <button type="button" class="btn btn-danger btn-sm" id="clearWhitelistBtn">Clear List</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Spot</th>
+                <th>Email & Name</th>
+                <th>Campaign</th>
+                <th>Auto-Mail</th>
+                <th>Source / Time</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="whitelistTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: CONNECTED SERVERS                                     -->
     <!-- ============================================================ -->
     <div class="tab-pane" id="tabServers">
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            Bot-Connected Discord Servers
-          </h3>
+          <h3 class="card-title">Bot-Connected Discord Servers</h3>
           <input type="text" id="serverSearch" placeholder="Search server name or ID..." style="max-width:260px;" />
         </div>
         <div class="item-list" id="serversList"></div>
@@ -1234,16 +1176,13 @@
     </div>
 
     <!-- ============================================================ -->
-    <!-- TAB 4: SECURITY & LOGS                                       -->
+    <!-- TAB 5: SECURITY & LOGS                                       -->
     <!-- ============================================================ -->
     <div class="tab-pane" id="tabSecurity">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-              Block User or Server ID
-            </h3>
+            <h3 class="card-title">Block User or Server ID</h3>
           </div>
           <div class="inline-fields form-row">
             <div>
@@ -1270,10 +1209,7 @@
 
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              Recent Webhook Sync Logs
-            </h3>
+            <h3 class="card-title">Recent Webhook Sync Logs</h3>
             <div style="display:flex;gap:8px;align-items:center;">
               <input type="text" id="logSearch" placeholder="Filter logs..." style="max-width:170px;padding:6px 10px;font-size:12px;" />
               <button type="button" class="btn btn-danger btn-sm" id="clearLogsBtn">Clear Logs</button>
@@ -1296,16 +1232,13 @@
     </div>
 
     <!-- ============================================================ -->
-    <!-- TAB 5: BANNER & GLOBAL TEMPLATES                             -->
+    <!-- TAB 6: BANNER & GLOBAL TEMPLATES                             -->
     <!-- ============================================================ -->
     <div class="tab-pane" id="tabStudio">
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              Website Global Announcement Banner
-            </h3>
+            <h3 class="card-title">Website Global Announcement Banner</h3>
           </div>
           <div class="form-row">
             <label>Banner Status</label>
@@ -1320,7 +1253,7 @@
           </div>
           <button type="button" class="btn btn-primary" id="saveBannerBtn">Save Banner Settings</button>
 
-          <div class="banner-preview" id="bannerPreviewBox">
+          <div class="banner-preview">
             <span id="bannerPreviewText">Banner preview will appear here...</span>
             <span class="badge badge-warn" id="bannerPreviewState">Hidden</span>
           </div>
@@ -1328,10 +1261,7 @@
 
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              Global Studio Templates
-            </h3>
+            <h3 class="card-title">Global Studio Templates</h3>
           </div>
           <div class="inline-fields form-row">
             <div>
@@ -1353,7 +1283,6 @@
           </div>
           <button type="button" class="btn btn-success" id="addGlobalTplBtn">+ Publish Global Template</button>
 
-          <!-- Live Discord Embed Preview -->
           <div class="discord-embed-preview" id="embedPreviewCard">
             <div class="discord-embed-title" id="embedPreviewTitle">Official Notice</div>
             <div class="discord-embed-desc" id="embedPreviewDesc">Live Discord embed preview updates as you type...</div>
@@ -1365,15 +1294,12 @@
     </div>
 
     <!-- ============================================================ -->
-    <!-- TAB 6: TICKET TRANSCRIPTS                                    -->
+    <!-- TAB 7: TICKET TRANSCRIPTS                                    -->
     <!-- ============================================================ -->
     <div class="tab-pane" id="tabTranscripts">
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            Saved Ticket HTML Transcripts
-          </h3>
+          <h3 class="card-title">Saved Ticket HTML Transcripts</h3>
           <input type="text" id="transcriptSearch" placeholder="Filter transcript filename..." style="max-width:240px;" />
         </div>
         <div class="item-list" id="transcriptsList"></div>
@@ -1398,6 +1324,8 @@ let cachedGuilds = [];
 let cachedLogs = [];
 let cachedMailLogs = [];
 let cachedTranscripts = [];
+let cachedAutoresponders = [];
+let cachedWhitelist = [];
 let autoRefreshTimer = null;
 
 function escapeHtml(s = '') {
@@ -1420,7 +1348,7 @@ function showToast(msg, type = 'info') {
 }
 
 function copyText(text, label = 'Copied') {
-  navigator.clipboard?.writeText(text).then(() => showToast(`${label}: ${text}`, 'success'));
+  navigator.clipboard?.writeText(text).then(() => showToast(`${label}`, 'success'));
 }
 
 function getDiscordAuthUrl() {
@@ -1514,6 +1442,196 @@ document.querySelectorAll('.nav-item').forEach(btn => {
 });
 
 // ============================================================
+// AUTORESPONDER & WHITELIST RENDERING & HELPERS
+// ============================================================
+function insertArVar(token) {
+  const ta = $('arBody');
+  const start = ta.selectionStart || ta.value.length;
+  const end = ta.selectionEnd || ta.value.length;
+  ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
+  ta.focus();
+  ta.selectionStart = ta.selectionEnd = start + token.length;
+}
+
+function updateUniversalSnippet() {
+  const cid = $('arId').value.trim() || 'nirvex-launch';
+  const apiUrl = BOT_API_BASE.startsWith('http')
+    ? `${BOT_API_BASE}/api/public/subscribe`
+    : `${window.location.origin}${BOT_API_BASE}/api/public/subscribe`;
+
+  $('universalSnippetBox').textContent =
+`// Universal Whitelist & Autoresponder Integration
+const res = await fetch("${apiUrl}", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    campaign: "${cid}",
+    email: userEmail,
+    name: userName // optional
+  })
+});
+const data = await res.json();
+// data => { ok: true, whitelisted: true, mail_sent: true, position: 1 }`;
+}
+
+$('arId').addEventListener('input', updateUniversalSnippet);
+
+function loadCampaignIntoEditor(cid) {
+  const c = cachedAutoresponders.find(x => x.id === cid);
+  if (!c) return;
+  $('arId').value = c.id;
+  $('arName').value = c.name || '';
+  $('arSubject').value = c.subject || '';
+  $('arBody').value = c.body || '';
+  $('arEnabled').checked = Boolean(c.enabled);
+  $('arUseTemplate').checked = Boolean(c.use_template);
+  updateUniversalSnippet();
+  showToast(`Loaded "${c.name}" into editor`, 'info');
+}
+
+function renderAutoresponders() {
+  const list = $('arCampaignsList');
+  if (!cachedAutoresponders.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:12.5px;padding:10px;">No autoresponder campaigns yet. Create one on the left!</div>`;
+  } else {
+    list.innerHTML = cachedAutoresponders.map(c => {
+      const count = cachedWhitelist.filter(w => w.campaign_id === c.id).length;
+      return `
+        <div class="list-row">
+          <div class="row-left" style="cursor:pointer;flex:1;" onclick="loadCampaignIntoEditor('${escapeHtml(c.id)}')">
+            <span class="badge ${c.enabled ? 'badge-sent' : 'badge-warn'}">${c.enabled ? 'ACTIVE' : 'PAUSED'}</span>
+            <div style="min-width:0;">
+              <div class="row-title">${escapeHtml(c.name)}</div>
+              <div class="row-sub"><span class="mono">${escapeHtml(c.id)}</span> • ${count} whitelisted</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button type="button" class="btn btn-ghost btn-xs" onclick="loadCampaignIntoEditor('${escapeHtml(c.id)}')">Edit</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-action="toggle-ar" data-id="${escapeHtml(c.id)}">${c.enabled ? 'Pause' : 'Enable'}</button>
+            <button type="button" class="btn btn-danger btn-xs" data-action="delete-ar" data-id="${escapeHtml(c.id)}">Del</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Sync dropdowns across Whitelist, Broadcast & Filter
+  const optionsHtml = cachedAutoresponders.map(c =>
+    `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.id)})</option>`
+  ).join('');
+
+  $('wlManualCampaign').innerHTML = optionsHtml || `<option value="nirvex-launch">nirvex-launch</option>`;
+  $('bcCampaign').innerHTML = optionsHtml + `<option value="all">All Campaigns Combined</option>`;
+
+  const prevFilter = $('wlFilterCampaign').value || 'all';
+  $('wlFilterCampaign').innerHTML = `<option value="all">All Campaigns (${cachedWhitelist.length})</option>` + optionsHtml;
+  $('wlFilterCampaign').value = prevFilter;
+}
+
+$('arCampaignsList').addEventListener('click', async (e) => {
+  const toggleBtn = e.target.closest('button[data-action="toggle-ar"]');
+  if (toggleBtn) {
+    const id = toggleBtn.dataset.id;
+    await withButtonLock(toggleBtn, async () => {
+      try {
+        await adminFetch('/api/admin/autoresponders', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'toggle', id })
+        });
+        showToast('Campaign status toggled', 'success');
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+    return;
+  }
+
+  const delBtn = e.target.closest('button[data-action="delete-ar"]');
+  if (delBtn) {
+    const id = delBtn.dataset.id;
+    if (!confirm(`Delete campaign "${id}"?`)) return;
+    await withButtonLock(delBtn, async () => {
+      try {
+        await adminFetch('/api/admin/autoresponders', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'delete', id })
+        });
+        showToast('Campaign deleted', 'success');
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  }
+});
+
+function renderWhitelist() {
+  const campFilter = $('wlFilterCampaign').value || 'all';
+  const q = $('wlSearch').value.trim().toLowerCase();
+  const tbody = $('whitelistTableBody');
+
+  const filtered = cachedWhitelist.filter(w => {
+    const matchCamp = campFilter === 'all' || w.campaign_id === campFilter;
+    const matchQuery = !q ||
+      (w.email || '').toLowerCase().includes(q) ||
+      (w.name || '').toLowerCase().includes(q) ||
+      (w.source || '').toLowerCase().includes(q);
+    return matchCamp && matchQuery;
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;">No whitelisted users found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.slice().reverse().map((w, idx) => {
+    const spotNum = filtered.length - idx;
+    return `
+      <tr>
+        <td class="mono" style="color:#8ab4ff;font-weight:700;">#${spotNum}</td>
+        <td>
+          <b>${escapeHtml(w.email)}</b>
+          ${w.name ? `<br><span style="color:var(--muted);font-size:11px;">${escapeHtml(w.name)}</span>` : ''}
+        </td>
+        <td><span class="badge badge-guild mono">${escapeHtml(w.campaign_id || 'default')}</span></td>
+        <td>
+          ${w.mail_sent
+            ? `<span class="badge badge-sent">Sent</span>`
+            : `<span class="badge badge-warn">Skipped / Pending</span>`
+          }
+        </td>
+        <td>
+          <span style="font-size:11.5px;color:#dce4f2;">${escapeHtml(w.source || 'Website')}</span><br>
+          <span class="mono" style="font-size:10.5px;color:var(--muted);">${escapeHtml(w.subscribed_at || '')}</span>
+        </td>
+        <td>
+          <button type="button" class="btn btn-danger btn-xs" data-action="remove-wl" data-id="${escapeHtml(w.id)}">Remove</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+$('whitelistTableBody').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action="remove-wl"]');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  await withButtonLock(btn, async () => {
+    try {
+      await adminFetch('/api/admin/whitelist', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'remove', id })
+      });
+      showToast('Removed from whitelist', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+// ============================================================
 // LIVE PREVIEWS (EMAIL, DISCORD EMBED, WEB BANNER)
 // ============================================================
 function updateEmailPreview() {
@@ -1560,10 +1678,7 @@ function applyMailPreset(type) {
       subject: 'Important Service Notice — Nirvex Studio',
       body: 'Hello,\n\nThis is a quick update regarding new features and scheduled improvements across Nirvex Studio services.\n\nThank you for being a valued part of our community.\n\nBest regards,\nNirvex Studio'
     },
-    clear: {
-      subject: '',
-      body: ''
-    }
+    clear: { subject: '', body: '' }
   };
   const chosen = presets[type];
   if (!chosen) return;
@@ -1598,7 +1713,7 @@ function updateBannerPreview() {
 });
 
 // ============================================================
-// MAIL LOGS RENDER + FILTER
+// MAIL LOGS / SERVERS / BLOCKLIST / LOGS / TEMPLATES / TRANSCRIPTS
 // ============================================================
 function renderMailLogs(filter = '') {
   const q = filter.trim().toLowerCase();
@@ -1617,48 +1732,27 @@ function renderMailLogs(filter = '') {
 
   tbody.innerHTML = filtered.slice().reverse().map(m => `
     <tr>
-      <td>
-        ${m.status === 'sent'
-          ? `<span class="badge badge-sent">SENT</span>`
-          : `<span class="badge badge-failed" title="${escapeHtml(m.error || 'Failed')}">FAILED</span>`
-        }
-      </td>
-      <td>
-        <b>${escapeHtml(m.to || '')}</b>
-        ${m.cc ? `<br><span style="color:var(--muted);font-size:11px;">CC: ${escapeHtml(m.cc)}</span>` : ''}
-      </td>
-      <td>
-        ${escapeHtml(m.subject || '')}
-        ${m.error ? `<br><span style="color:#ff7b96;font-size:11px;">${escapeHtml(m.error)}</span>` : ''}
-      </td>
+      <td>${m.status === 'sent' ? `<span class="badge badge-sent">SENT</span>` : `<span class="badge badge-failed" title="${escapeHtml(m.error || 'Failed')}">FAILED</span>`}</td>
+      <td><b>${escapeHtml(m.to || '')}</b>${m.cc ? `<br><span style="color:var(--muted);font-size:11px;">CC: ${escapeHtml(m.cc)}</span>` : ''}</td>
+      <td>${escapeHtml(m.subject || '')}${m.error ? `<br><span style="color:#ff7b96;font-size:11px;">${escapeHtml(m.error)}</span>` : ''}</td>
       <td style="color:var(--muted);font-size:11.5px;">${escapeHtml(m.sent_by || '')}</td>
       <td class="mono" style="color:var(--muted);font-size:11px;">${escapeHtml(m.time || '')}</td>
     </tr>
   `).join('');
 }
 
-// ============================================================
-// SERVERS RENDER + DELEGATED ACTION
-// ============================================================
 function renderServers(filter = '') {
   const q = filter.trim().toLowerCase();
   const list = $('serversList');
-  const filtered = cachedGuilds.filter(g =>
-    (g.name || '').toLowerCase().includes(q) || String(g.id).includes(q)
-  );
-
+  const filtered = cachedGuilds.filter(g => (g.name || '').toLowerCase().includes(q) || String(g.id).includes(q));
   if (!filtered.length) {
     list.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:14px;text-align:center;">No servers found.</div>`;
     return;
   }
-
   list.innerHTML = filtered.map(g => `
     <div class="list-row">
       <div class="row-left">
-        ${g.icon
-          ? `<img class="guild-icon" src="${escapeHtml(g.icon)}" alt="">`
-          : `<div class="guild-icon">${escapeHtml((g.name?.[0] || 'S').toUpperCase())}</div>`
-        }
+        ${g.icon ? `<img class="guild-icon" src="${escapeHtml(g.icon)}" alt="">` : `<div class="guild-icon">${escapeHtml((g.name?.[0] || 'S').toUpperCase())}</div>`}
         <div style="min-width:0;">
           <div class="row-title">${escapeHtml(g.name)}</div>
           <div class="row-sub">ID: <span class="mono">${escapeHtml(g.id)}</span> • ${Number(g.member_count || 0).toLocaleString()} members</div>
@@ -1675,39 +1769,23 @@ function renderServers(filter = '') {
 $('serversList').addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-action="leave-guild"]');
   if (!btn) return;
-  const guildId = btn.dataset.id;
-  const guildName = btn.dataset.name;
-  if (!confirm(`Make the bot leave "${guildName}" (${guildId})?`)) return;
-
+  if (!confirm(`Make the bot leave "${btn.dataset.name}"?`)) return;
   await withButtonLock(btn, async () => {
     try {
-      await adminFetch('/api/admin/leave-guild', {
-        method: 'POST',
-        body: JSON.stringify({ guild_id: guildId })
-      });
-      showToast(`Bot left ${guildName}`, 'success');
+      await adminFetch('/api/admin/leave-guild', { method: 'POST', body: JSON.stringify({ guild_id: btn.dataset.id }) });
+      showToast(`Bot left ${btn.dataset.name}`, 'success');
       await loadDashboard();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 });
 
-// ============================================================
-// BLOCKLIST RENDER + DELEGATED ACTION
-// ============================================================
 function renderBlocked(blocked) {
   const list = $('blockedList');
-  const rows = [
-    ...(blocked.users || []).map(x => ({ type: 'user', ...x })),
-    ...(blocked.guilds || []).map(x => ({ type: 'guild', ...x }))
-  ];
-
+  const rows = [...(blocked.users || []).map(x => ({ type: 'user', ...x })), ...(blocked.guilds || []).map(x => ({ type: 'guild', ...x }))];
   if (!rows.length) {
     list.innerHTML = `<div style="color:var(--muted);font-size:12.5px;padding:8px;">No blocked users or servers.</div>`;
     return;
   }
-
   list.innerHTML = rows.map(item => `
     <div class="list-row">
       <div class="row-left">
@@ -1725,37 +1803,22 @@ function renderBlocked(blocked) {
 $('blockedList').addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-action="unblock"]');
   if (!btn) return;
-  const targetType = btn.dataset.type;
-  const targetId = btn.dataset.id;
-
   await withButtonLock(btn, async () => {
     try {
-      await adminFetch('/api/admin/block', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'remove', target_type: targetType, target_id: targetId })
-      });
-      showToast(`Unblocked ${targetId}`, 'success');
+      await adminFetch('/api/admin/block', { method: 'POST', body: JSON.stringify({ action: 'remove', target_type: btn.dataset.type, target_id: btn.dataset.id }) });
+      showToast(`Unblocked ${btn.dataset.id}`, 'success');
       await loadDashboard();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 });
 
-// ============================================================
-// LOGS RENDER + FILTER
-// ============================================================
 function renderLogs(filter = '') {
   const q = filter.trim().toLowerCase();
   const tbody = $('logsTableBody');
   const filtered = (cachedLogs || []).filter(l =>
-    !q ||
-    (l.username || '').toLowerCase().includes(q) ||
-    String(l.user_id || '').includes(q) ||
-    (l.guild_name || '').toLowerCase().includes(q) ||
-    (l.channel_name || '').toLowerCase().includes(q)
+    !q || (l.username || '').toLowerCase().includes(q) || String(l.user_id || '').includes(q) ||
+    (l.guild_name || '').toLowerCase().includes(q) || (l.channel_name || '').toLowerCase().includes(q)
   );
-
   if (!filtered.length) {
     tbody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);text-align:center;padding:16px;">No matching webhook activity found.</td></tr>`;
     return;
@@ -1769,9 +1832,6 @@ function renderLogs(filter = '') {
   `).join('');
 }
 
-// ============================================================
-// GLOBAL TEMPLATES RENDER + DELEGATED ACTION
-// ============================================================
 function renderGlobalTemplates(templates) {
   const list = $('globalTemplatesList');
   if (!templates || !templates.length) {
@@ -1795,25 +1855,15 @@ function renderGlobalTemplates(templates) {
 $('globalTemplatesList').addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-action="delete-tpl"]');
   if (!btn) return;
-  const id = btn.dataset.id;
-
   await withButtonLock(btn, async () => {
     try {
-      await adminFetch('/api/admin/templates', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'delete', id })
-      });
+      await adminFetch('/api/admin/templates', { method: 'POST', body: JSON.stringify({ action: 'delete', id: btn.dataset.id }) });
       showToast('Global template removed', 'success');
       await loadDashboard();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 });
 
-// ============================================================
-// TRANSCRIPTS RENDER + VIEWER & DELETE
-// ============================================================
 function renderTranscripts(filter = '') {
   const q = filter.trim().toLowerCase();
   const list = $('transcriptsList');
@@ -1821,7 +1871,6 @@ function renderTranscripts(filter = '') {
     const name = typeof item === 'string' ? item : item.name;
     return !q || (name || '').toLowerCase().includes(q);
   });
-
   if (!filtered.length) {
     list.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:14px;text-align:center;">No ticket transcripts found.</div>`;
     return;
@@ -1855,22 +1904,16 @@ $('transcriptsList').addEventListener('click', async (e) => {
         let res = await fetch(`${BOT_API_BASE}/api/admin/transcripts/${encodeURIComponent(filename)}`, {
           headers: { Authorization: `Bearer ${discordAccessToken}` }
         });
-        if (!res.ok) {
-          res = await fetch(`${BOT_API_BASE}/transcripts/${encodeURIComponent(filename)}`);
-        }
+        if (!res.ok) res = await fetch(`${BOT_API_BASE}/transcripts/${encodeURIComponent(filename)}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const html = await res.text();
-        const blob = new Blob([html], { type: 'text/html' });
-        const blobUrl = URL.createObjectURL(blob);
+        const blobUrl = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
         window.open(blobUrl, '_blank', 'noopener,noreferrer');
         setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-      } catch (err) {
-        showToast('Transcript open failed: ' + err.message, 'error');
-      }
+      } catch (err) { showToast('Transcript open failed: ' + err.message, 'error'); }
     });
     return;
   }
-
   const delBtn = e.target.closest('button[data-action="delete-transcript"]');
   if (delBtn) {
     const filename = delBtn.dataset.name;
@@ -1880,9 +1923,7 @@ $('transcriptsList').addEventListener('click', async (e) => {
         await adminFetch(`/api/admin/transcripts/${encodeURIComponent(filename)}`, { method: 'DELETE' });
         showToast('Transcript deleted', 'success');
         await loadDashboard();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
+      } catch (err) { showToast(err.message, 'error'); }
     });
   }
 });
@@ -1926,15 +1967,31 @@ async function loadDashboard() {
     $('statUptime').textContent = `Uptime: ${formatUptime(data.stats.uptime_seconds)}`;
     $('statGuilds').textContent = data.stats.guild_count;
     $('statMembers').textContent = `${Number(data.stats.member_count || 0).toLocaleString()} Total Members`;
-    $('statLogs').textContent = (data.logs || []).length;
 
     const blockedTotal = (data.blocked?.users?.length || 0) + (data.blocked?.guilds?.length || 0);
-    $('statBlocked').textContent = `${blockedTotal} Blocked IDs`;
     $('tabBlockedCount').textContent = blockedTotal;
     $('tabGuildCount').textContent = data.stats.guild_count;
     $('tabTranscriptCount').textContent = (data.transcripts || []).length;
     $('ownerIdsDisplay').textContent = (data.owner_ids || []).join(', ');
     $('apiEndpointDisplay').textContent = BOT_API_BASE;
+
+    // Autoresponders & Whitelist
+    cachedAutoresponders = data.autoresponders || [];
+    cachedWhitelist = data.whitelist || [];
+    const activeCampaigns = cachedAutoresponders.filter(c => c.enabled).length;
+    $('statWhitelistTotal').textContent = cachedWhitelist.length;
+    $('statCampaignsCount').textContent = `${activeCampaigns} Active Campaign(s)`;
+    $('tabWhitelistCount').textContent = cachedWhitelist.length;
+
+    if (cachedAutoresponders.length && !$('arName').value) {
+      const first = cachedAutoresponders[0];
+      $('arId').value = first.id;
+      $('arName').value = first.name || '';
+      $('arSubject').value = first.subject || '';
+      $('arBody').value = first.body || '';
+      $('arEnabled').checked = Boolean(first.enabled);
+      $('arUseTemplate').checked = Boolean(first.use_template);
+    }
 
     // Email Config & Stats
     const ec = data.email_config || {};
@@ -1978,6 +2035,9 @@ async function loadDashboard() {
     cachedLogs = data.logs || [];
     cachedTranscripts = data.transcripts || [];
 
+    updateUniversalSnippet();
+    renderAutoresponders();
+    renderWhitelist();
     updateEmailPreview();
     updateBannerPreview();
     updateEmbedPreview();
@@ -1991,35 +2051,167 @@ async function loadDashboard() {
     if (err.status === 401) {
       localStorage.removeItem('nirvex_discord_token');
       discordAccessToken = null;
-      renderGate(
-        'NX',
-        'Session Expired',
-        'Your Discord OAuth2 login session expired. Please login again to access the Admin Panel.',
-        `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>`
-      );
+      renderGate('NX', 'Session Expired', 'Your Discord OAuth2 session expired. Please login again.',
+        `<a class="btn btn-discord" href="${getDiscordAuthUrl()}">Login with Discord</a>`);
     } else if (err.status === 403) {
-      renderGate(
-        'NX',
-        'Access Denied — Owner Only',
-        err.message || 'Your Discord account is not authorized to view this Admin Control Center.',
+      renderGate('NX', 'Access Denied — Owner Only', err.message || 'Not authorized.',
         `<button type="button" class="btn btn-discord" onclick="logoutSession()">Switch Discord Account</button>
-         <a class="btn btn-primary" href="./index.html">Return to Webhook Studio</a>`
-      );
+         <a class="btn btn-primary" href="./index.html">Return to Studio</a>`);
     } else {
-      renderGate(
-        'NX',
-        'Bot API Unreachable',
-        `Could not connect to the bot backend (${err.message}). Make sure your bot is running on Pterodactyl.`,
+      renderGate('NX', 'Bot API Unreachable', `Could not connect to backend (${err.message}).`,
         `<button type="button" class="btn btn-primary" onclick="loadDashboard()">Retry Connection</button>
-         <a class="btn btn-ghost" href="./index.html">Back to Studio</a>`
-      );
+         <a class="btn btn-ghost" href="./index.html">Back to Studio</a>`);
     }
   }
 }
 
 // ============================================================
-// SEARCH & CONTROL LISTENERS
+// EVENT LISTENERS (AUTORESPONDER, WHITELIST, MAIL & ADMIN)
 // ============================================================
+$('resetArFormBtn').addEventListener('click', () => {
+  $('arId').value = '';
+  $('arName').value = '';
+  $('arSubject').value = '';
+  $('arBody').value = '';
+  $('arEnabled').checked = true;
+  $('arUseTemplate').checked = true;
+  updateUniversalSnippet();
+  $('arId').focus();
+});
+
+$('saveArBtn').addEventListener('click', () => {
+  const id = $('arId').value.trim();
+  const name = $('arName').value.trim();
+  const subject = $('arSubject').value.trim();
+  const body = $('arBody').value.trim();
+  if (!id || !subject || !body) {
+    return showToast('Campaign ID, Subject, and Message Body are required.', 'error');
+  }
+  withButtonLock($('saveArBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/autoresponders', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'save',
+          id,
+          name: name || id,
+          subject,
+          body,
+          enabled: $('arEnabled').checked,
+          use_template: $('arUseTemplate').checked
+        })
+      });
+      showToast(`Saved autoresponder "${id}"!`, 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+$('copySnippetBtn').addEventListener('click', () => {
+  copyText($('universalSnippetBox').textContent, 'Universal API snippet copied!');
+});
+
+$('wlManualAddBtn').addEventListener('click', () => {
+  const email = $('wlManualEmail').value.trim();
+  if (!email) return showToast('Enter a valid email address.', 'error');
+  withButtonLock($('wlManualAddBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/whitelist', {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'add',
+          campaign_id: $('wlManualCampaign').value,
+          name: $('wlManualName').value.trim(),
+          email,
+          send_mail: $('wlManualSendMail').checked
+        })
+      });
+      $('wlManualEmail').value = '';
+      $('wlManualName').value = '';
+      showToast('User added to whitelist!', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+$('sendBroadcastBtn').addEventListener('click', () => {
+  const campaign_id = $('bcCampaign').value;
+  const subject = $('bcSubject').value.trim();
+  const body = $('bcBody').value.trim();
+  if (!subject || !body) return showToast('Broadcast subject and message are required.', 'error');
+  if (!confirm(`Send this email broadcast to all whitelisted users in "${campaign_id}"?`)) return;
+
+  withButtonLock($('sendBroadcastBtn'), async () => {
+    const prev = $('sendBroadcastBtn').textContent;
+    $('sendBroadcastBtn').textContent = 'Dispatching Broadcast...';
+    try {
+      const res = await adminFetch('/api/admin/whitelist/broadcast', {
+        method: 'POST',
+        body: JSON.stringify({ campaign_id, subject, body, use_template: true })
+      });
+      $('bcSubject').value = '';
+      $('bcBody').value = '';
+      showToast(`Broadcast complete: ${res.sent} sent, ${res.failed} failed!`, 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      $('sendBroadcastBtn').textContent = prev;
+    }
+  });
+});
+
+$('exportWhitelistBtn').addEventListener('click', () => {
+  const campFilter = $('wlFilterCampaign').value || 'all';
+  const rows = cachedWhitelist.filter(w => campFilter === 'all' || w.campaign_id === campFilter);
+  if (!rows.length) return showToast('No whitelisted entries to export.', 'error');
+
+  const csvLines = ['Spot,Email,Name,Campaign,MailSent,Source,SubscribedAt'];
+  rows.forEach((w, idx) => {
+    csvLines.push([
+      idx + 1,
+      `"${(w.email || '').replaceAll('"', '""')}"`,
+      `"${(w.name || '').replaceAll('"', '""')}"`,
+      `"${(w.campaign_id || '').replaceAll('"', '""')}"`,
+      w.mail_sent ? 'Yes' : 'No',
+      `"${(w.source || '').replaceAll('"', '""')}"`,
+      `"${(w.subscribed_at || '').replaceAll('"', '""')}"`
+    ].join(','));
+  });
+
+  const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `nirvex_whitelist_${campFilter}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Whitelist CSV exported!', 'success');
+});
+
+$('clearWhitelistBtn').addEventListener('click', () => {
+  const cid = $('wlFilterCampaign').value || 'all';
+  if (!confirm(`Clear whitelist entries for "${cid}"?`)) return;
+  withButtonLock($('clearWhitelistBtn'), async () => {
+    try {
+      await adminFetch('/api/admin/whitelist', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'clear', campaign_id: cid })
+      });
+      showToast('Whitelist cleared', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+});
+
+$('wlFilterCampaign').addEventListener('change', renderWhitelist);
+$('wlSearch').addEventListener('input', renderWhitelist);
 $('serverSearch').addEventListener('input', e => renderServers(e.target.value));
 $('logSearch').addEventListener('input', e => renderLogs(e.target.value));
 $('mailLogSearch').addEventListener('input', e => renderMailLogs(e.target.value));
@@ -2049,7 +2241,6 @@ $('autoRefreshBtn').addEventListener('click', () => {
   }
 });
 
-// Ctrl+Enter shortcut in email body
 $('mailBody').addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
     e.preventDefault();
@@ -2057,17 +2248,11 @@ $('mailBody').addEventListener('keydown', (e) => {
   }
 });
 
-// ============================================================
-// MAIL STUDIO EVENT HANDLERS
-// ============================================================
 $('sendMailBtn').addEventListener('click', () => {
   const to = $('mailTo').value.trim();
   const subject = $('mailSubject').value.trim();
   const body = $('mailBody').value.trim();
-
-  if (!to || !subject || !body) {
-    return showToast('Recipient, Subject, and Message Body are required.', 'error');
-  }
+  if (!to || !subject || !body) return showToast('Recipient, Subject, and Message Body are required.', 'error');
 
   withButtonLock($('sendMailBtn'), async () => {
     const labelSpan = $('sendMailBtn').querySelector('span');
@@ -2118,9 +2303,7 @@ $('saveEmailCfgBtn').addEventListener('click', () => {
       $('cfgSmtpPass').value = '';
       showToast('SMTP settings saved!', 'success');
       await loadDashboard();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 });
 
@@ -2129,9 +2312,7 @@ $('testSmtpBtn').addEventListener('click', () => {
     try {
       const res = await adminFetch('/api/admin/email/test', { method: 'POST' });
       showToast(res.message || 'SMTP connection successful!', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 });
 
@@ -2142,15 +2323,10 @@ $('clearMailLogsBtn').addEventListener('click', () => {
       await adminFetch('/api/admin/email/logs/clear', { method: 'POST' });
       showToast('Email logs cleared', 'success');
       await loadDashboard();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 });
 
-// ============================================================
-// BOT / SECURITY / STUDIO HANDLERS
-// ============================================================
 $('savePresenceBtn').addEventListener('click', () => {
   withButtonLock($('savePresenceBtn'), async () => {
     try {
@@ -2163,9 +2339,7 @@ $('savePresenceBtn').addEventListener('click', () => {
         })
       });
       showToast('Bot presence updated live!', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 });
 
@@ -2174,9 +2348,7 @@ $('syncCommandsBtn').addEventListener('click', () => {
     try {
       const res = await adminFetch('/api/admin/sync-commands', { method: 'POST' });
       showToast(`Synced ${res.synced_count} slash commands!`, 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 });
 
@@ -2187,9 +2359,7 @@ async function clearAllLogs(triggerBtn) {
       await adminFetch('/api/admin/logs/clear', { method: 'POST' });
       showToast('Audit logs cleared', 'success');
       await loadDashboard();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 }
 $('clearLogsBtn').addEventListener('click', () => clearAllLogs($('clearLogsBtn')));
@@ -2213,9 +2383,7 @@ $('addBlockBtn').addEventListener('click', () => {
       $('blockReason').value = '';
       showToast(`Blocked ${targetId}`, 'success');
       await loadDashboard();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 });
 
@@ -2230,9 +2398,7 @@ $('saveBannerBtn').addEventListener('click', () => {
         })
       });
       showToast('Global banner settings saved!', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 });
 
@@ -2240,20 +2406,12 @@ $('addGlobalTplBtn').addEventListener('click', () => {
   const label = $('tplName').value.trim();
   const title = $('tplTitle').value.trim();
   const description = $('tplDesc').value.trim();
-  if (!label || (!title && !description)) {
-    return showToast('Template name and title/description required', 'error');
-  }
+  if (!label || (!title && !description)) return showToast('Template name and title/description required', 'error');
   withButtonLock($('addGlobalTplBtn'), async () => {
     try {
       await adminFetch('/api/admin/templates', {
         method: 'POST',
-        body: JSON.stringify({
-          action: 'add',
-          label,
-          title,
-          description,
-          color: $('tplColor').value
-        })
+        body: JSON.stringify({ action: 'add', label, title, description, color: $('tplColor').value })
       });
       $('tplName').value = '';
       $('tplTitle').value = '';
@@ -2261,9 +2419,7 @@ $('addGlobalTplBtn').addEventListener('click', () => {
       updateEmbedPreview();
       showToast(`Published global template "${label}"`, 'success');
       await loadDashboard();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
+    } catch (err) { showToast(err.message, 'error'); }
   });
 });
 
